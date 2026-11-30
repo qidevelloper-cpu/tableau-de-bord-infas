@@ -86,6 +86,14 @@ a{color:var(--violet-ink)}
 :root[data-theme="dark"] .grp{background:#2a2414;border-color:#6b5414}
 .grp .card{margin-bottom:8px}
 .suj{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:0;min-height:0}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:6px 0;padding-bottom:2px}.chips .btn{white-space:nowrap;border-radius:99px}.chips .on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.st{font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;white-space:nowrap}.st.n{background:#FDE8E8;color:#C53030}.st.p{background:#FEF3C7;color:#B45309}.st.v{background:#E0F2FE;color:#0369A1}.st.r{background:#FCE7F3;color:#9D174D}
+.lock{font-size:12.5px;color:#B45309;font-weight:600}
+.wa{background:#25D366;border-color:#25D366;color:#fff}
+.fbar{position:sticky;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);margin:12px -16px -16px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;border-radius:0 0 var(--r-lg) var(--r-lg)}
+.fbar .btn{flex:1;min-height:52px;font-size:16px}.fbar .btn.pri{flex:2}
+.lblf{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:12px 0 4px;display:block}
+.fiche .q{font-size:17px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -108,6 +116,7 @@ const QL = 'ABCDEFGH', $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const quand = iso => { try{ return new Date(iso).toLocaleString('fr-FR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}); }catch(e){ return ''; } };
 function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(()=>e.classList.remove('on'), 2800); }
+let FILT = {fil:'tous', mat:'', tri:'recent', libres:false}, LIEN = (/#d=([A-Za-z0-9._:-]{1,80})/.exec(location.hash)||[])[1] || null;
 let SB = null, MOI = null, D = {L:[], req:3}, ONG = 'afaire', OUV = null, W = null, QETAT = '', FIX = false;
 let RUB = (/[?&]r=(desactivees|suspects|doublons|sujets)\b/.exec(location.search)||[])[1] || 'signales', SUJ = null, SUS = null, DBL = null, AVQ = {}, LIM = 15;
 const PH = {};
@@ -151,7 +160,12 @@ async function entrer(){
 }
 async function dossiers(){
   const {data, error} = await rpc('dossiers_liste'); if(error){ if(D.L.length && reseau(error)) return toast('📶 Connexion faible : liste pas actualisée.'); return erreur(error, dossiers); }
-  D = {L:data.dossiers||[], req:data.avis_requis||3}; FIX = false; rendre(); verifierNumeros(); alerter();
+  D = {L:data.dossiers||[], req:data.avis_requis||3, pub:data.publication||'auto'}; FIX = false;
+  /* lien partagé (WhatsApp) : …/correcteurs.html#d=<n°> → la fiche s'ouvre directement après la connexion */
+  if(LIEN){ const d = D.L.find(x=>x.qid===LIEN); RUB = 'signales'; ONG = d && monAvis(d) && !monAvis(d).renvoye ? 'fait' : 'afaire'; FILT = {fil:'tous', mat:'', tri:'recent', libres:false};
+    if(d && !(d.prise && !d.prise.moi)) OUV = LIEN; rendre(); const c = document.getElementById('f-'+LIEN); if(c) c.scrollIntoView({block:'start'}); else toast('Cette fiche est déjà traitée.'); LIEN = null; }
+  else rendre();
+  verifierNumeros(); alerter();
 }
 /* l'appli des élèves, chargée en arrière-plan : texte, propositions et réponse actuelle de chaque question */
 function chargerAppli(){ if(QETAT) return; QETAT = 'charge';
@@ -226,6 +240,18 @@ function sujetsSignales(){ if(QETAT!=='ok') return []; const G = {};
     if(!k) return; const id = k[0]+'#'+k[1], g = G[id] = G[id] || {id, mat:k[0], titre:k[2], L:[], el:0}; g.L.push(d); g.el += d.eleves||0; });
   return Object.values(G).sort((a,b)=>b.L.length-a.L.length || b.el-a.el); }
 const nomMat = m => { try{ return (W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).title||""')) || m; }catch(e){ return m; } };
+/* filière d'une fiche : cours des auxiliaires (xaux…) ou filières du cours dans l'appli (IDE / SF) */
+const filDe = d => { const m = String((question(d.qid)||{}).m || d.mat || d.qid.split('.')[0]);
+  if(/^xaux/i.test(m)) return ['AUX']; try{ const f = W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).fil'); return Array.isArray(f) && f.length ? f : ['IDE','SF']; }catch(e){ return ['IDE','SF']; } };
+const matDe = d => String((question(d.qid)||{}).m || d.mat || d.qid.split('.')[0]);
+const statut = d => { const m = monAvis(d); if(m && m.renvoye) return ['r','↩️ Renvoyé']; if(d.prise) return ['p', d.prise.moi ? '✋ Pris par toi' : 'Pris en charge'];
+  if((d.avis||[]).some(a=>a.decision!=='passe')) return ['v', D.pub==='admins' ? 'En attente de validation' : 'Avec avis']; return ['n','Nouveau']; };
+function filtrer(L){ let R = L.filter(d=>(FILT.fil==='tous' || filDe(d).includes(FILT.fil)) && (!FILT.mat || matDe(d)===FILT.mat) && (!FILT.libres || !d.prise || d.prise.moi));
+  return FILT.tri==='ancien' ? R.slice().sort((a,b)=>String(a.premier||a.dernier||'').localeCompare(String(b.premier||b.dernier||''))) : R; }
+function filtresHTML(L){ const M = [...new Set(L.map(matDe))].sort((a,b)=>nomMat(a).localeCompare(nomMat(b)));
+  return `<div class="chips">${[['tous','Toutes'],['IDE','IDE'],['SF','SF'],['AUX','Auxiliaires']].map(([k,t])=>`<button class="btn sm ${FILT.fil===k?'on':''}" data-fil="${k}">${t}</button>`).join('')}</div>
+    <div class="chips"><select class="field" id="fmat" style="width:auto;padding:6px 10px;font-size:14px;border-radius:99px"><option value="">Toutes les matières</option>${M.map(m=>`<option value="${esc(m)}" ${FILT.mat===m?'selected':''}>${esc(nomMat(m))}</option>`).join('')}</select>
+      <button class="btn sm ${FILT.tri==='ancien'?'on':''}" data-tri="1">${FILT.tri==='ancien'?'Plus anciennes d’abord':'Plus récentes d’abord'}</button><button class="btn sm ${FILT.libres?'on':''}" data-libres="1">🔓 Libres</button></div>`; }
 function contenu(){
   const vide = t => `<div class="card"><p class="muted" style="margin:0">${t}</p></div>`;
   if(RUB==='sujets'){
@@ -249,8 +275,9 @@ function contenu(){
     const L = desactivees();
     return L.length ? `<div class="row" style="margin:0 0 10px"><button class="btn sm" id="offwa" style="background:#25d366;border-color:#25d366;color:#fff">💬 Partager la liste</button></div>` + L.slice(0, LIM).map(id=>carte(pseudo(id))).join('') + plus(L.length) : vide('✅ Aucune question désactivée pour l’instant.');
   }
-  const af = D.L.filter(d=>!monAvis(d)), fait = D.L.filter(d=>monAvis(d)), L = ONG==='afaire' ? af : fait;
-  return `<div class="tabs"><button class="btn sm ${ONG==='afaire'?'on':''}" data-ong="afaire">À vérifier · ${af.length}</button><button class="btn sm ${ONG==='fait'?'on':''}" data-ong="fait">Mes avis donnés · ${fait.length}</button></div>`
+  const ren = d => { const m = monAvis(d); return m && m.renvoye; };
+  const af = filtrer(D.L.filter(d=>!monAvis(d) || ren(d))), fait = filtrer(D.L.filter(d=>monAvis(d) && !ren(d))), L = ONG==='afaire' ? af : fait;
+  return filtresHTML(D.L) + `<div class="tabs"><button class="btn sm ${ONG==='afaire'?'on':''}" data-ong="afaire">À vérifier · ${af.length}</button><button class="btn sm ${ONG==='fait'?'on':''}" data-ong="fait">Mes avis donnés · ${fait.length}</button></div>`
     + (L.length ? L.map(carte).join('') : vide(ONG==='afaire'?'🎉 Rien à vérifier pour l’instant. Merci !':'Aucun avis donné pour l’instant.'));
 }
 const plus = n => n > LIM ? `<button class="btn" id="plus" style="width:100%">Voir plus (${n-LIM} de plus)</button>` : '';
@@ -259,10 +286,20 @@ function rendre(){
   const R = RUBS.find(x=>x[0]===RUB);
   vue(`${MOI && MOI.admin ? '<p class="msg">Tu es connecté en administrateur : ton avis publie la correction tout de suite.</p>' : ''}
     <div class="row" style="margin:4px 0 6px;align-items:flex-end"><h1 class="titre" style="flex:1">${R[1]} ${R[2]}</h1><button class="btn sm" id="maj" aria-label="Actualiser">↻</button>${ALERTE.dispo && ALERTE.perm!=='granted' ? `<button class="btn sm" id="alon">🔔 ${ALERTE.perm==='denied'?'Alertes bloquées':'Activer les alertes'}</button>` : ''}</div>
-    <p class="muted small" style="margin:0 0 10px">${R[3]} Vérifie avec ton cours : ${D.req} avis identiques publient la correction ; si les avis diffèrent, Daniel tranche. <a href="#" id="voirmenu">☰ Autres rubriques</a></p>
+    <p class="muted small" style="margin:0 0 10px">${R[3]} Vérifie avec ton cours : ${D.pub==='admins' ? 'Daniel valide chaque proposition avant de la publier.' : D.req+' avis identiques publient la correction ; si les avis diffèrent, Daniel tranche.'} Touche « ✋ Je prends » pour réserver une fiche. <a href="#" id="voirmenu">☰ Autres rubriques</a></p>
     ${QETAT==='charge' ? '<p class="muted small">⏳ Chargement des questions de l’appli…</p>' : QETAT==='err' ? '<p class="msg bad">Impossible de charger l’appli des élèves : les questions s’afficheront avec le texte envoyé par les élèves.</p>' : ''}
     ${contenu()}`);
   document.querySelectorAll('[data-ong]').forEach(b=>b.onclick=()=>{ ONG = b.dataset.ong; OUV = null; rendre(); });
+  document.querySelectorAll('[data-fil]').forEach(b=>b.onclick=()=>{ FILT.fil = b.dataset.fil; rendre(); });
+  const fm = $('#fmat'); if(fm) fm.onchange = ()=>{ FILT.mat = fm.value; rendre(); };
+  const ft = document.querySelector('[data-tri]'); if(ft) ft.onclick = ()=>{ FILT.tri = FILT.tri==='ancien' ? 'recent' : 'ancien'; rendre(); };
+  const fl = document.querySelector('[data-libres]'); if(fl) fl.onclick = ()=>{ FILT.libres = !FILT.libres; rendre(); };
+  document.querySelectorAll('[data-prend]').forEach(b=>b.onclick=()=>prendre(b.dataset.prend));
+  document.querySelectorAll('[data-lache]').forEach(b=>b.onclick=()=>lacher(b.dataset.lache));
+  document.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>partager(b.dataset.wa));
+  document.querySelectorAll('[data-maphoto]').forEach(i=>i.onchange=()=>maPhoto(i.dataset.maphoto, i.files && i.files[0]));
+  document.querySelectorAll('[data-brouillon]').forEach(f=>{ const qid = f.dataset.brouillon, sauver = ()=>brouillonEcrire(qid, f);
+    f.querySelectorAll('input,textarea').forEach(e=>{ e.addEventListener('input', sauver); e.addEventListener('change', sauver); }); });
   $('#voirmenu').onclick = e=>{ e.preventDefault(); menu(true); };
   document.querySelectorAll('[data-suj]').forEach(b=>b.onclick=()=>{ SUJ = b.dataset.suj; OUV = null; rendre(); window.scrollTo({top:0}); });
   const sr = $('#sujret'); if(sr) sr.onclick = ()=>{ SUJ = null; rendre(); };
@@ -273,14 +310,17 @@ function rendre(){
   const al = $('#alon'); if(al) al.onclick = activerAlertes;
   document.querySelectorAll('[data-juste]').forEach(b=>b.onclick=()=>envoyer(b.dataset.juste, 'rejet', {}));
   document.querySelectorAll('[data-passe]').forEach(b=>b.onclick=()=>envoyer(b.dataset.passe, 'passe', {}));
-  document.querySelectorAll('[data-faux]').forEach(b=>b.onclick=()=>{ OUV = b.dataset.faux; rendre(); const c = document.getElementById('f-'+OUV); if(c) c.scrollIntoView({block:'center'}); });
-  document.querySelectorAll('[data-annul]').forEach(b=>b.onclick=()=>{ OUV = null; rendre(); });
+  document.querySelectorAll('[data-faux]').forEach(b=>b.onclick=()=>prendre(b.dataset.faux));
+  document.querySelectorAll('[data-annul]').forEach(b=>b.onclick=()=>{ const q = OUV; OUV = null; rendre(); if(q) lacher(q, true); });
   document.querySelectorAll('[data-prop]').forEach(b=>b.onclick=async ()=>{ const qid = b.dataset.prop, q = question(qid), f = document.getElementById('f-'+qid);
     const v = [...f.querySelectorAll('[name=r]:checked')].map(x=>+x.value); if(!v.length) return toast('Choisis la bonne réponse.');
     const p = q && q.t==='vf' ? {v:v[0]} : v.length>1 ? {am:v.sort((a,b)=>a-b)} : {a:v[0]};
-    const x = f.querySelector('[name=x]').value.trim(); if(x) p.x = x; const s = f.querySelector('[name=src]:checked'); if(s && s.value) p.src = s.value;
+    const x = f.querySelector('[name=x]').value.trim(), so = String((f.querySelector('[name=srct]')||{}).value||'').trim();
+    if(x || so) p.x = (x ? x : '') + (so ? (x ? '\n' : '') + 'Source : ' + so.slice(0,160) : '');
+    const s = f.querySelector('[name=src]:checked'); if(s && s.value) p.src = s.value; const mp = MAPH[qid]; if(!p.src && mp && mp.u) p.srcu = mp.u;
     if(p.src){ b.disabled = true; b.textContent = '📷 Envoi de la photo…'; const u = await copiePublique(p.src, qid); if(u) p.srcu = u; else toast('La photo n’a pas pu être copiée : ton avis part sans elle.'); }
     envoyer(qid, 'juste', p); });
+  brouillonRemplir();
   document.querySelectorAll('[data-photo]').forEach(async el=>{ const u = await photo(el.dataset.photo); el.innerHTML = u ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Photo envoyée par l’élève" loading="lazy"></a>` : '<span class="muted small">📷 Photo indisponible</span>'; });
 }
 /* photo choisie comme source : copiée du stockage privé des signalements vers le stockage PUBLIC « explications »
@@ -295,8 +335,9 @@ function carte(d){
   const q = question(d.qid), m = monAvis(d), G = groupes(d), ouvert = OUV===d.qid, ph = d.signalements.filter(s=>s.photo);
   const choix = d.choix || {}, T = Object.values(choix).reduce((s,n)=>s+n,0);
   const texte = q ? (q.s ? q.s+' — ' : '') + (q.q||'') : (d.signalements[0]||{}).question || '';
-  return `<div class="card" id="f-${esc(d.qid)}">
-    <div class="row"><b>${esc(nomMat(q ? q.m : d.mat))}</b>${d.origine==='avis'?'<span class="pill">💬 proposée par l’équipe</span>':''}${d.eleves?`<span class="pill">⚑ ${d.eleves} élève${d.eleves>1?'s':''}</span>`:''}${d.suspect?`<span class="pill red">${Math.round(d.suspect.part*100)} % ont choisi ${esc(lettres(d.suspect.top))}</span>`:''}${G.length>1?'<span class="pill amber">avis différents</span>':''}${d.mise?'<span class="pill red">retirée de l’appli en attendant</span>':''}</div>
+  const S = statut(d);
+  return `<div class="card fiche" id="f-${esc(d.qid)}">
+    <div class="row"><b>${esc(nomMat(q ? q.m : d.mat))}</b><span class="st ${S[0]}">${S[1]}</span>${d.origine==='avis'?'<span class="pill">💬 proposée par l’équipe</span>':''}${d.eleves?`<span class="pill">⚑ ${d.eleves} élève${d.eleves>1?'s':''}</span>`:''}${d.suspect?`<span class="pill red">${Math.round(d.suspect.part*100)} % ont choisi ${esc(lettres(d.suspect.top))}</span>`:''}${G.length>1?'<span class="pill amber">avis différents</span>':''}${d.mise?'<span class="pill red">retirée de l’appli en attendant</span>':''}</div>
     <p style="margin:8px 0 0;white-space:pre-line">${esc(String(texte).slice(0,1500))}</p>
     ${q && q.t==='qcm' ? `<ol class="opts" type="A">${(q.o||[]).map(o=>`<li>${esc(o)}</li>`).join('')}</ol>` : q && q.t==='vf' ? '<p class="muted small" style="margin:4px 0 0">Vrai ou Faux</p>' : ''}
     ${q ? `<p style="margin:8px 0 0">Réponse de l’appli : <span class="ok">${esc(repActuelle(q))}</span></p>${q.x?`<details><summary>Explication de l’appli</summary><p class="small" style="white-space:pre-line">${esc(String(q.x).replace(/\[\/?(?:b|i|u|g|tg|p)\]/g,'').slice(0,1500))}</p></details>`:''}` : ''}
@@ -305,23 +346,69 @@ function carte(d){
     ${G.length ? `<div style="margin-top:8px">${G.map(g=>`<p class="small" style="margin:4px 0">${g.decision==='rejet'?'👍 Question juste':'✏️ Bonne réponse : <b>'+esc(repTxt(g.prop, q))+'</b>'} — ${esc(g.noms.join(', '))}${g.prop.x?`<br><span class="muted">« ${esc(g.prop.x)} »</span>`:''}</p>`).join('')}</div>` : ''}
     ${m ? `<p class="msg small" style="margin-bottom:6px">Ton avis : ${m.decision==='rejet'?'👍 la question est juste':m.decision==='passe'?'⏭️ je ne sais pas':'✏️ '+esc(repTxt(m.prop, q))}. Tu peux le changer.</p>` : ''}
     ${q && (MOI && (MOI.correcteur || MOI.admin)) ? `<details class="vxc" data-vxq="${esc(d.qid)}" style="margin-top:8px"><summary>🎙️ Proposer une note vocale</summary><div class="vxz"></div></details>` : ''}
-    ${ouvert ? formulaire(d, q, ph) : `<div class="row" style="margin-top:10px"><button class="btn pri" data-juste="${esc(d.qid)}">👍 La question est juste</button><button class="btn" data-faux="${esc(d.qid)}" ${q && !['qcm','vf'].includes(q.t)?'disabled title="Question ouverte : Daniel la corrige"':''}>✏️ Elle est fausse</button><button class="btn sm" data-passe="${esc(d.qid)}">⏭️ Je ne sais pas</button></div>`}
+    ${m && m.renvoye && d.renvoi ? `<p class="msg small" style="background:#FCE7F3;color:#9D174D">↩️ Daniel te renvoie ta proposition${d.renvoi.c?' : « '+esc(d.renvoi.c)+' »':''}. Corrige-la puis renvoie-la.</p>` : ''}
+    ${ouvert ? formulaire(d, q, ph) : d.prise && !d.prise.moi ? `<p class="lock" style="margin:10px 0 0">🔒 Pris par ${esc(d.prise.nom)} · depuis ${esc(depuis(d.prise.t))}</p><div class="row" style="margin-top:8px"><button class="btn sm wa" data-wa="${esc(d.qid)}">💬 WhatsApp</button></div>`
+      : `<div class="row" style="margin-top:10px"><button class="btn pri" style="flex:1" data-faux="${esc(d.qid)}" ${q && !['qcm','vf'].includes(q.t)?'disabled title="Question ouverte : Daniel la corrige"':''}>✋ Je prends</button><button class="btn wa" data-wa="${esc(d.qid)}">💬 WhatsApp</button></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-juste="${esc(d.qid)}">👍 La question est juste</button><button class="btn sm" data-passe="${esc(d.qid)}">⏭️ Je ne sais pas</button></div>`}
   </div>`;
 }
 function formulaire(d, q, ph){
   if(!q) return '<p class="msg bad">La question n’est pas encore chargée : réessaie dans un instant.</p><button class="btn" data-annul="1">Fermer</button>';
   const opts = q.t==='vf' ? ['Vrai','Faux'].map((t,i)=>`<label class="choice"><input type="radio" name="r" value="${1-i}"><span>${t}</span></label>`).join('')
     : (q.o||[]).map((o,i)=>`<label class="choice"><input type="checkbox" name="r" value="${i}"><span><b>${QL[i]}.</b> ${esc(o)}</span></label>`).join('');
-  return `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><h2>Quelle est la bonne réponse ?</h2>${q.t==='qcm'?'<p class="muted small" style="margin:0">Coche toutes les bonnes réponses.</p>':''}${opts}
-    <label class="small muted" for="x-${esc(d.qid)}">Explication courte, d’après ton cours (facultatif)</label><textarea class="field" name="x" id="x-${esc(d.qid)}" rows="3" maxlength="600" placeholder="Ex. : Selon le cours de santé publique (p. 12), …"></textarea>
+  const B = brouillonLire(d.qid), mp = MAPH[d.qid];
+  return `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px" data-brouillon="${esc(d.qid)}" data-b='${esc(JSON.stringify(B||{}))}'><p class="lock" style="margin:0 0 6px">✋ Fiche prise par toi (réservée 2 h)</p><h2>Ta proposition : quelle est la bonne réponse ?</h2>${q.t==='qcm'?'<p class="muted small" style="margin:0">Coche toutes les bonnes réponses.</p>':''}${opts}
+    <label class="lblf" for="x-${esc(d.qid)}">Explication (facultatif)</label><textarea class="field" name="x" id="x-${esc(d.qid)}" rows="3" maxlength="600" placeholder="Ex. : Selon le cours de santé publique (p. 12), …"></textarea>
     ${ph.length ? `<p class="small" style="margin:10px 0 4px">Photo source (cours) :</p><label class="choice"><input type="radio" name="src" value="" checked><span>Aucune</span></label>${ph.map((s,i)=>`<label class="choice"><input type="radio" name="src" value="${esc(s.photo)}"><span>Photo de ${esc(s.prenom||'l’élève '+(i+1))}</span></label>`).join('')}` : ''}
-    <div class="row" style="margin-top:10px"><button class="btn pri" data-prop="${esc(d.qid)}">Envoyer mon avis</button><button class="btn" data-annul="1">Annuler</button></div></div>`;
+    <label class="lblf" for="s-${esc(d.qid)}">Source (facultatif)</label><input class="field" name="srct" id="s-${esc(d.qid)}" maxlength="160" placeholder="Ex. : cours de pédiatrie, page 12" value="${esc((B&&B.srct)||'')}">
+    <div class="row" style="margin-top:10px"><label class="btn" style="cursor:pointer">📷 ${mp && mp.u ? 'Photo ajoutée ✓' : mp && mp.envoi ? 'Envoi…' : 'Ma photo'}<input type="file" accept="image/*" capture="environment" data-maphoto="${esc(d.qid)}" style="display:none"></label><span class="small muted">Photo et vocal (🎙️ plus haut) : tout de suite ou plus tard.</span></div>
+    <p class="small muted" style="margin:8px 0 0" data-bstat>${B && B.t ? '💾 Brouillon enregistré à '+esc(new Date(B.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})) : '💾 Le brouillon s’enregistre tout seul.'}</p>
+    <div class="fbar"><button class="btn" data-annul="1">Lâcher</button><button class="btn pri" data-prop="${esc(d.qid)}">Envoyer ma proposition</button></div></div>`;
 }
+/* ---------- « Je prends » : la fiche est réservée 2 h ; « Lâcher » la rend aux autres ---------- */
+const depuis = t => { const m = Math.max(0, Math.round((Date.now() - Date.parse(t)) / 60e3)); return m < 60 ? m + ' min' : Math.floor(m/60) + ' h ' + String(m%60).padStart(2,'0'); };
+async function prendre(qid){ const {data, error} = await rpc('fiche_prendre', {p_qid:qid});
+  if(error){ if(/fiche_prendre|function|schema/i.test(error.message)){ OUV = qid; rendre(); return; } return toast(reseau(error) ? '📶 Connexion trop faible : réessaie.' : 'Erreur : '+error.message); }
+  const d = D.L.find(x=>x.qid===qid);
+  if(!data || !data.ok){ if(d && data && data.prise) d.prise = data.prise; toast('🔒 Déjà prise par '+String((data&&data.prise&&data.prise.nom)||'un autre correcteur').replace(/\.$/,'')+'.'); return rendre(); }
+  if(d) d.prise = {moi:true, nom:MOI && MOI.nom || 'toi', t:new Date().toISOString()};
+  OUV = qid; rendre(); const c = document.getElementById('f-'+qid); if(c) c.scrollIntoView({block:'start'}); }
+async function lacher(qid, discret){ const {error} = await rpc('fiche_lacher', {p_qid:qid}); const d = D.L.find(x=>x.qid===qid);
+  if(!error && d && d.prise && d.prise.moi) d.prise = null; if(!discret) toast('Fiche rendue aux autres correcteurs.'); rendre(); }
+/* ---------- partage WhatsApp : lien direct vers la fiche (ne montre rien sans compte correcteur) ---------- */
+function partager(qid){ const d = D.L.find(x=>x.qid===qid) || {qid, signalements:[]}, q = question(qid), s = (d.signalements||[])[0];
+  const lien = location.href.split('#')[0].split('?')[0] + '#d=' + encodeURIComponent(qid);
+  const t = `🩺 Révision INFAS · à corriger\n📚 ${nomMat(q ? q.m : d.mat)}\n❓ ${String(q ? q.q : (s && s.question) || '').replace(/\s+/g,' ').slice(0,140)}${d.eleves?`\n⚑ ${d.eleves} élève${d.eleves>1?'s':''}${s && s.message ? ' : « '+String(s.message).replace(/\s+/g,' ').slice(0,100)+' »' : ''}`:''}\n\n👉 Ouvrir la fiche :\n${lien}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(t), '_blank', 'noopener'); }
+/* ---------- brouillon de la proposition (enregistré sur le téléphone, rien n'est perdu si la connexion coupe) ---------- */
+const BK = 'ri_corr_brouillon';
+const brouillons = () => { try{ return JSON.parse(localStorage.getItem(BK)||'{}') || {}; }catch(e){ return {}; } };
+const brouillonLire = qid => brouillons()[qid] || null;
+function brouillonEcrire(qid, f){ const B = brouillons(); B[qid] = {r:[...f.querySelectorAll('[name=r]:checked')].map(x=>x.value), x:(f.querySelector('[name=x]')||{}).value||'', srct:(f.querySelector('[name=srct]')||{}).value||'', t:Date.now()};
+  const k = Object.keys(B); if(k.length > 60) k.sort((a,b)=>B[a].t-B[b].t).slice(0, k.length-60).forEach(x=>delete B[x]);
+  try{ localStorage.setItem(BK, JSON.stringify(B)); }catch(e){} const st = f.querySelector('[data-bstat]'); if(st) st.textContent = '💾 Brouillon enregistré à ' + new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
+function brouillonEffacer(qid){ const B = brouillons(); if(B[qid]){ delete B[qid]; try{ localStorage.setItem(BK, JSON.stringify(B)); }catch(e){} } }
+function brouillonRemplir(){ document.querySelectorAll('[data-brouillon]').forEach(f=>{ let B = null; try{ B = JSON.parse(f.dataset.b||'null'); }catch(e){} if(!B) return;
+  (B.r||[]).forEach(v=>{ const i = f.querySelector('[name=r][value="'+v+'"]'); if(i) i.checked = true; }); const x = f.querySelector('[name=x]'); if(x && B.x && !x.value) x.value = B.x; }); }
+/* ---------- photo prise par le correcteur : réduite (1280 px, JPEG) puis déposée dans « explications/sources/ » ---------- */
+const MAPH = {};
+async function maPhoto(qid, f){ if(!f) return; if(!/^image\//.test(f.type)) return toast('Choisis une photo.');
+  MAPH[qid] = {envoi:true}; rendre();
+  try{ const img = await new Promise((ok, ko)=>{ const i = new Image(); i.onload = ()=>ok(i); i.onerror = ko; i.src = URL.createObjectURL(f); });
+    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth*k); c.height = Math.round(img.naturalHeight*k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
+    const blob = await new Promise(ok=>c.toBlob(ok, 'image/jpeg', 0.78));
+    const dest = 'sources/' + String(qid).replace(/[^A-Za-z0-9._-]/g,'_') + '/' + Date.now() + '-' + Math.random().toString(36).slice(2,8) + '.jpg';
+    const up = await SB.storage.from('explications').upload(dest, blob, {contentType:'image/jpeg', upsert:false, cacheControl:'31536000'}); if(up.error) throw up.error;
+    MAPH[qid] = {u:SB.storage.from('explications').getPublicUrl(dest).data.publicUrl}; toast('📷 Photo ajoutée à ta proposition.'); }
+  catch(e){ delete MAPH[qid]; toast(reseau(e) ? '📶 Connexion trop faible : la photo n’est pas partie. Tu pourras l’ajouter plus tard.' : 'Photo impossible : '+(e.message||e)); }
+  rendre(); }
 async function envoyer(qid, decision, prop){
   const {data, error} = await rpc('donner_avis', {p_qid:qid, p_decision:decision, p_prop:prop});
   if(error) return toast(reseau(error) ? '📶 Connexion trop faible : ton avis n’est pas parti, réessaie.' : 'Erreur : '+error.message); if(!data || !data.ok) return toast('Avis refusé : vérifie ta réponse.');
+  brouillonEffacer(qid); delete MAPH[qid];
   if(RUB==='suspects' || RUB==='doublons') await chargerAvis([qid]);
-  OUV = null; toast(data.etat==='publie' ? '✅ Correction publiée chez tous les élèves. Merci !' : data.etat==='confirme' ? '✅ Question confirmée. Merci !' : decision==='passe' ? 'Noté.' : 'Avis enregistré ('+(data.n||1)+' / '+(data.requis||D.req)+').');
+  OUV = null; toast(data.etat==='publie' ? '✅ Correction publiée chez tous les élèves. Merci !' : data.etat==='confirme' ? '✅ Question confirmée. Merci !' : decision==='passe' ? 'Noté.' : data.etat==='a_valider' ? '📨 Proposition envoyée : Daniel la valide avant publication. Merci !' : 'Avis enregistré ('+(data.n||1)+' / '+(data.requis||D.req)+').');
   dossiers();
 }
 /* ---------- alertes : nouvelles questions à vérifier ----------
@@ -373,7 +460,7 @@ function vxcZone(qid, z){ const st = VXC[qid] = VXC[qid] || {};
       ${M.length?`<p class="small" style="margin:4px 0">Tes notes pour cette question : ${M.map(n=>n.statut==='acceptee'?'✅ publiée':n.statut==='refusee'?'✕ refusée':'⏳ en attente').join(' · ')}</p>`:''}
       <div class="row" style="margin-top:6px"><button type="button" class="btn ${st.rec?'pri':''}" data-vxrec>${st.rec?'⏹️ Arrêter · '+vxcDuree((Date.now()-st.t0)/1000):'⏺️ Enregistrer'}</button>
         <label class="btn sm" style="cursor:pointer">📁 Fichier audio<input type="file" accept="audio/*" data-vxfile style="display:none"></label></div>
-      ${st.blob?`<div style="margin-top:8px"><audio controls src="${st.url}" style="width:100%"></audio><div class="row" style="margin-top:6px"><button type="button" class="btn pri" data-vxenv>📤 Envoyer à Daniel</button><button type="button" class="btn sm" data-vxann>✕ Recommencer</button></div></div>`:''}`;
+      ${st.blob?`<div style="margin-top:8px"><audio controls src="${st.url}" style="width:100%"></audio><div class="row" style="margin-top:6px"><label class="choice" style="margin:6px 0"><input type="checkbox" data-vxec><span><b>Écoutable par l’étudiant</b><br><span class="muted small">Sinon le vocal reste entre vous (Daniel peut changer ce choix).</span></span></label><button type="button" class="btn pri" data-vxenv>📤 Envoyer à Daniel</button><button type="button" class="btn sm" data-vxann>✕ Recommencer</button></div></div>`:''}`;
     z.querySelector('[data-vxrec]').onclick = async ()=>{
       if(st.rec){ try{ st.rec.stop(); }catch(e){} return; }
       if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder==='undefined') return toast('Enregistrement impossible ici : choisis un fichier audio.');
@@ -398,6 +485,7 @@ function vxcZone(qid, z){ const st = VXC[qid] = VXC[qid] || {};
         const chemin = MOI.email + '/' + String(qid).replace(/[^A-Za-z0-9._-]/g,'_') + '/' + Date.now() + '-' + Math.random().toString(36).slice(2,8) + '.' + ext;
         const up = await SB.storage.from('notes-vocales-attente').upload(chemin, st.blob, {contentType:ty, upsert:false}); if(up.error) throw up.error;
         const {data, error} = await rpc('note_vocale_proposer', {p_qid:qid, p_chemin:chemin, p_duree:Math.round(st.duree||0)}); if(error) throw error;
+        if(data && data.ok && data.id){ const ec = z.querySelector('[data-vxec]'); if(ec && ec.checked) await rpc('note_vocale_ecoutable', {p_id:data.id, p_on:true}); }
         if(!data || !data.ok) throw new Error(data && data.raison==='trop' ? 'Tu as déjà 50 notes en attente : attends que Daniel les traite.' : 'Note refusée ('+((data&&data.raison)||'?')+').');
         URL.revokeObjectURL(st.url); delete st.blob; delete st.url; await vxcMesNotes(true);
         toast('📤 Note envoyée : Daniel l’écoutera avant de la publier.'); dessiner(); }

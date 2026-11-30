@@ -3280,54 +3280,92 @@ const DC = { etat:'', L:[], req:3, eq:[], f:'tous', fix:false };
 const dcLien = () => location.href.split(/[?#]/)[0].replace(/[^/]*$/, '') + 'correcteurs.html';
 async function dcCharger(){ if(MODE!=='supabase' || !SB){ DC.etat = 'local'; return; } DC.etat = 'charge';
   try{ const [a, b] = await Promise.all([SB.rpc('dossiers_liste'), SB.rpc('correcteurs_liste')]); if(a.error) throw a.error; if(b.error) throw b.error;
-    DC.L = (a.data && a.data.dossiers) || []; DC.req = (a.data && a.data.avis_requis) || 3; DC.eq = (b.data && b.data.correcteurs) || []; DC.etat = 'ok'; DC.fix = false; }
+    DC.L = (a.data && a.data.dossiers) || []; DC.req = (a.data && a.data.avis_requis) || 3; DC.eq = (b.data && b.data.correcteurs) || []; DC.etat = 'ok'; DC.fix = false;
+    DC.pub = (b.data && b.data.publication) || (a.data && a.data.publication) || 'auto';
+    try{ const j = await SB.rpc('journal_correction_liste'); DC.jr = j.error ? null : j.data; }catch(e){ DC.jr = null; }
+    try{ voxAttenteCharger(true); }catch(e){} }
   catch(e){ DC.etat = /dossiers_liste|correcteurs_liste|function|schema cache/i.test(String(e.message||e)) ? 'sql' : 'err'; DC.err = String(e.message||e); }
   if(page==='dossiers') render(); }
 function dcGroupes(d){ const G = {}; (d.avis||[]).filter(a=>a.decision!=='passe').forEach(a=>{ const g = G[a.signature] = G[a.signature] || {sig:a.signature, decision:a.decision, prop:{}, noms:[]};
     g.noms.push(a.nom); ['a','am','v'].forEach(k=>{ if(a.prop && a.prop[k]!=null) g.prop[k] = a.prop[k]; }); if(a.prop && a.prop.x && !g.prop.x) g.prop.x = a.prop.x; if(a.prop && a.prop.src && !g.prop.srcu){ g.prop.src = a.prop.src; if(a.prop.srcu) g.prop.srcu = a.prop.srcu; } });
   return Object.values(G).sort((x,y)=>y.noms.length-x.noms.length); }
 const dcArbitrer = d => dcGroupes(d).length > 1;
+/* 30/11/2026 : circuit de validation (SQL supabase/correcteurs/5_circuit_validation.sql) */
+const dcAValider = d => (d.avis||[]).some(a=>a.decision!=='passe' && !a.renvoye);
+const dcRenvoye = d => (d.avis||[]).some(a=>a.renvoye);
+const dcMat = d => String((qxQ(d.qid)||{}).m || d.mat || String(d.qid).split('.')[0]);
+const dcFil = d => { const m = dcMat(d); if(/^xaux/i.test(m)) return ['AUX']; const M = (typeof MAT!=='undefined' && Array.isArray(MAT) ? MAT : []).find(x=>x.id===m); return M && Array.isArray(M.fil) && M.fil.length ? M.fil : ['IDE','SF']; };
+const dcDepuis = t => { const m = Math.max(0, Math.round((Date.now()-Date.parse(t))/60e3)); return m < 60 ? m+' min' : Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'); };
+const dcVocaux = qid => (VXA.L||[]).filter(n=>n.qid===qid && n.statut==='attente');
+function dcAvantTxt(q){ if(!q) return ''; return typeof qxRepTxt==='function' ? qxRepTxt(q) : ''; }
+async function voxAccepter(n){ const dl = await SB.storage.from('notes-vocales-attente').download(n.chemin); if(dl.error) throw dl.error;
+  const e = (/\.([a-z0-9]+)$/i.exec(n.chemin)||[])[1], ty = VOX_TYPE[String(e||'').toLowerCase()] || String(dl.data.type||'').split(';')[0];
+  const url = await voxEnvoyer(n.qid, new Blob([dl.data], {type:ty}));
+  await voxPublier(n.qid, url, 'Note vocale de '+(n.nom||n.auteur)+' acceptée');
+  const r = await SB.rpc('note_vocale_traiter', {p_id:n.id, p_statut:'acceptee'}); if(r.error) throw r.error;
+  SB.storage.from('notes-vocales-attente').remove([n.chemin]).catch(()=>{}); VXA.L = VXA.L.filter(x=>x.id!==n.id); }
+async function dcVocauxApres(qid){ for(const n of dcVocaux(qid)){ const c = document.querySelector('[data-dcvoc="'+n.id+'"]'), on = c ? c.checked : !!n.ecoutable;
+    try{ if(on) await voxAccepter(n); else { const r = await SB.rpc('note_vocale_traiter', {p_id:n.id, p_statut:'interne'}); if(r.error) throw r.error; VXA.L = VXA.L.filter(x=>x.id!==n.id); } }
+    catch(e){ toast('Note vocale : '+voxMsgErr(e), 7000); } } }
 function dcRepTxt(p, q){ if(!p) return ''; if(p.v!=null) return p.v ? 'Vrai' : 'Faux';
   const o = (q && q.o) || []; const L = Array.isArray(p.am) ? p.am : p.a!=null ? [p.a] : []; return L.map(i=>QL[i]+(o[i]?'. '+o[i]:'')).join(' ; '); }
 function dcChoixTxt(d){ const c = d.choix || {}, T = Object.values(c).reduce((s,n)=>s+n,0); if(!T) return '';
   return '<div class="cnote" style="margin-top:4px">📊 Réponses des élèves : ' + Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<b>${esc(k==='V'?'Vrai':k==='F'?'Faux':k.split('').join('+'))}</b> ${Math.round(n*100/T)} %`).join(' · ') + ` <span class="muted">(${T})</span></div>`; }
-function dcCarte(d){ const q = qxQ(d.qid), G = dcGroupes(d), arb = G.length > 1;
+function dcCarte(d){ const q = qxQ(d.qid), G = dcGroupes(d), arb = G.length > 1, V = dcVocaux(d.qid);
   return `<div class="card" style="margin-bottom:12px${arb?';border:2px solid var(--amber)':''}">
     <div class="row wrap" style="gap:8px;align-items:baseline"><b>${esc(matName(d.mat||String(d.qid).split('.')[0]))}</b><span class="muted" style="font-size:12.5px">n° ${esc(d.qid)}</span>
-      ${d.origine==='avis'?'<span class="pill">💬 sans signalement · proposée par l’équipe</span>':`<span class="pill">⚑ ${d.nb} signalement${d.nb>1?'s':''} · ${d.eleves} élève${d.eleves>1?'s':''}${d.photos?' · 📷 '+d.photos:''}</span>`}${d.mise?'<span class="pill" style="background:#fdecec;color:#b42318">🙈 mise de côté</span>':''}${arb?'<span class="pill" style="background:#fff7e0;color:#8a5a00;font-weight:700">⚖️ À arbitrer</span>':''}<span class="grow"></span><span class="cnote">${dhfr(d.dernier)}</span></div>
+      ${d.origine==='avis'?'<span class="pill">💬 sans signalement · proposée par l’équipe</span>':`<span class="pill">⚑ ${d.nb} signalement${d.nb>1?'s':''} · ${d.eleves} élève${d.eleves>1?'s':''}${d.photos?' · 📷 '+d.photos:''}</span>`}${d.mise?'<span class="pill" style="background:#fdecec;color:#b42318">🙈 mise de côté</span>':''}${d.prise?`<span class="pill" style="background:#FEF3C7;color:#B45309">🔒 Pris par ${esc(d.prise.nom)} · depuis ${esc(dcDepuis(d.prise.t))}</span><button class="btn sm" data-dclib="${esc(d.qid)}">🔓 Libérer</button>`:''}${DC.pub==='admins' && dcAValider(d)?'<span class="pill" style="background:#E0F2FE;color:#0369A1">✅ À valider</span>':''}${dcRenvoye(d)?'<span class="pill" style="background:#FCE7F3;color:#9D174D">↩️ Renvoyé</span>':''}${arb?'<span class="pill" style="background:#fff7e0;color:#8a5a00;font-weight:700">⚖️ À arbitrer</span>':''}<span class="grow"></span><span class="cnote">${dhfr(d.dernier)}</span></div>
     ${q ? `<div style="margin-top:6px">${esc(String((q.s?q.s+' — ':'')+(q.q||'')).slice(0,600))}</div>${q.t==='qcm'?`<ol type="A" style="margin:6px 0 0 18px;padding:0">${(q.o||[]).map(o=>`<li>${esc(o)}</li>`).join('')}</ol>`:''}<div class="cnote" style="margin-top:4px">✔ Réponse actuelle de l’appli : <b>${esc(qxRepTxt(q))}</b></div>`
         : `<div class="cnote" style="margin-top:6px">${QX.etat==='ok'?'Question introuvable dans l’appli.':'⏳ Chargement de la question…'}</div>`}
     ${dcChoixTxt(d)}
     ${d.signalements.length?'':'<!--'}<details style="margin-top:8px"><summary class="cnote" style="cursor:pointer">Ce que disent les élèves (${d.signalements.length})</summary>${d.signalements.map(s=>`<div style="padding:6px 0;border-top:1px solid var(--line)"><span class="cnote">${esc(s.prenom||'Élève')} · ${dhfr(s.t)}${s.qid!==d.qid?' · n° envoyé '+esc(s.qid):''}</span><div>${esc(s.message||'')}</div>${s.photo?`<div class="sigph" data-photo="${esc(s.photo)}"><span class="cnote">📷 Chargement…</span></div>`:''}</div>`).join('')}</details>${d.signalements.length?'':'-->'}
-    <div style="margin-top:10px"><b style="font-size:14px">Avis de l’équipe · ${G.reduce((s,g)=>s+g.noms.length,0)}</b> <span class="cnote">(${DC.req} avis identiques publient seuls)</span>
+    <div style="margin-top:10px"><b style="font-size:14px">Avis de l’équipe · ${G.reduce((s,g)=>s+g.noms.length,0)}</b> <span class="cnote">(${DC.pub==='admins' ? 'publication : toi ou le valideur' : DC.req+' avis identiques publient seuls'})</span>
       ${G.length ? G.map(g=>`<div class="row wrap" style="gap:8px;padding:6px 0;border-top:1px solid var(--line);align-items:flex-start"><div style="flex:1;min-width:220px">
           ${g.decision==='rejet' ? '👍 <b>La question est juste</b>' : `✏️ <b>Bonne réponse : ${esc(dcRepTxt(g.prop, q))}</b>`}<div class="cnote">${esc(g.noms.join(', '))} (${g.noms.length})</div>
-          ${g.prop.x?`<div style="font-size:13.5px;margin-top:2px">« ${esc(g.prop.x)} »</div>`:''}${g.prop.src?`<div class="sigph" data-photo="${esc(g.prop.src)}"><span class="cnote">📷 Source…</span></div>`:''}</div>
-          <button class="btn sm pri" data-dcval="${esc(d.qid)}" data-sig="${esc(g.sig)}">${g.decision==='rejet'?'✅ Confirmer : question juste':'✅ Valider et publier'}</button></div>`).join('')
-        : '<p class="cnote" style="margin:4px 0 0">Aucun avis pour l’instant.</p>'}</div>
+          ${g.prop.x?`<div style="font-size:13.5px;margin-top:2px">« ${esc(g.prop.x)} »</div>`:''}${g.prop.src?`<div class="sigph" data-photo="${esc(g.prop.src)}"><span class="cnote">📷 Source…</span></div>`:''}
+          ${g.decision!=='rejet' && q ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><div style="background:#FDECEC;border-radius:10px;padding:8px 10px;font-size:13.5px"><b>Avant (appli)</b><div>${esc(dcAvantTxt(q))}</div>${q.x?`<div class="cnote">${esc(String(q.x).replace(/\[\/?[a-z]+\]/g,'').slice(0,160))}…</div>`:''}</div><div style="background:#E7F8EF;border-radius:10px;padding:8px 10px;font-size:13.5px"><b>Proposé</b><div>${esc(dcRepTxt(g.prop, q))}</div>${g.prop.x?`<div class="cnote">${esc(String(g.prop.x).slice(0,200))}</div>`:''}${g.prop.srcu?`<div class="cnote">📷 <a href="${esc(g.prop.srcu)}" target="_blank" rel="noopener">photo</a></div>`:''}</div></div>` : ''}</div>
+          <div class="col" style="gap:6px;align-items:stretch"><button class="btn sm pri" data-dcval="${esc(d.qid)}" data-sig="${esc(g.sig)}">${g.decision==='rejet'?'✅ Confirmer : question juste':'✅ Valider et publier'}</button><button class="btn sm" data-dcren="${esc(d.qid)}" data-sig="${esc(g.sig)}">↩️ Renvoyer avec commentaire</button></div></div>`).join('')
+        : '<p class="cnote" style="margin:4px 0 0">Aucun avis pour l’instant.</p>'}
+      ${V.length ? `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--soft)">${V.map(n=>`<div class="row wrap" style="gap:8px;align-items:center"><span>🎙️ Vocal de ${esc(n.nom||n.auteur||'')}${n.duree?' · '+voxDuree(n.duree):''}</span><audio controls preload="none" data-vxa="${esc(n.id)}" style="height:32px;flex:1;min-width:180px"></audio>
+        <label class="cnote"><input type="checkbox" data-dcvoc="${esc(n.id)}" ${n.ecoutable?'checked':''}> Écoutable par l’étudiant (choix de ${esc(n.nom||'l’auteur')} : ${n.ecoutable?'Oui':'Non'})</label></div>`).join('')}<div class="cnote" style="margin-top:4px">Appliqué quand tu valides : coché → publié sous la question ; sinon gardé entre vous.</div></div>` : ''}</div>
     <div class="row wrap" style="gap:6px;margin-top:8px">${G.some(g=>g.decision==='rejet')?'':`<button class="btn sm" data-dcjuste="${esc(d.qid)}">👍 La question est juste</button>`}<button class="btn sm" data-dcmoi="${esc(d.qid)}">🖊️ Ma réponse</button><button class="btn sm" data-qedit="${esc(d.qid)}">✏️ Corriger en détail</button></div>
   </div>`; }
 VIEWS.dossiers = ()=>{
   if(!DC.etat) dcCharger(); if(QX.etat!=='ok' && QX.etat!=='charge') qxCharger();
-  const head = headHTML('Dossiers de correction', `Les signalements d’une même question forment un dossier. Ton équipe de correcteurs donne son avis depuis son téléphone : ${DC.req} avis identiques → la correction est publiée seule ; ta validation → publiée tout de suite ; avis différents → « À arbitrer ».`,
+  const head = headHTML('Dossiers de correction', `Les signalements d’une même question forment un dossier. Ton équipe de correcteurs donne son avis depuis son téléphone. ${DC.pub==='admins' ? 'Seuls toi et le valideur publiez : chaque proposition attend votre validation.' : DC.req+' avis identiques → la correction est publiée seule ; ta validation → publiée tout de suite ; avis différents → « À arbitrer ».'}`,
     `<button class="btn sm" id="dcre">↻ Actualiser</button>`);
   if(DC.etat==='local') return head+'<div class="card"><p class="muted" style="margin:0">Connectez-vous au compte administrateur (Supabase) pour voir les dossiers.</p></div>';
   if(DC.etat==='sql') return head+'<div class="card"><b>Une étape dans Supabase :</b><p class="muted">Collez <b>supabase/correcteurs/1_correcteurs.sql</b> (SQL Editor → New query → coller → Run), puis rechargez cette page.</p></div>';
   if(DC.etat!=='ok') return head+`<div class="card"><p class="muted" style="margin:0">${DC.etat==='err'?esc(DC.err||'Erreur'):'⏳ Chargement…'}</p></div>`;
   const nA = DC.L.filter(dcArbitrer).length, nV = DC.L.filter(d=>(d.avis||[]).some(a=>a.decision!=='passe')).length;
-  const L = DC.L.filter(d=>DC.f==='arb'?dcArbitrer(d):DC.f==='avis'?(d.avis||[]).some(a=>a.decision!=='passe'):DC.f==='sans'?!(d.avis||[]).some(a=>a.decision!=='passe'):true);
+  const F = DC.ff = DC.ff || {fil:'', mat:'', tri:'recent'};
+  let L = DC.L.filter(d=>DC.f==='arb'?dcArbitrer(d):DC.f==='avis'?(d.avis||[]).some(a=>a.decision!=='passe'):DC.f==='sans'?!(d.avis||[]).some(a=>a.decision!=='passe'):DC.f==='val'?dcAValider(d):DC.f==='pris'?!!d.prise:DC.f==='ren'?dcRenvoye(d):true)
+    .filter(d=>(!F.fil || dcFil(d).includes(F.fil)) && (!F.mat || dcMat(d)===F.mat));
+  if(F.tri==='ancien') L = L.slice().sort((a,b)=>String(a.premier||a.dernier||'').localeCompare(String(b.premier||b.dernier||'')));
+  const nVal = DC.L.filter(dcAValider).length, nPris = DC.L.filter(d=>d.prise).length, nRen = DC.L.filter(dcRenvoye).length, MATS = [...new Set(DC.L.map(dcMat))];
   const eq = `<div class="card" style="margin-bottom:16px"><div class="cardhead"><div class="grow"><h3>👥 Équipe de correction · ${DC.eq.filter(c=>c.actif).length}</h3><p class="sub">Chaque correcteur se connecte avec l’e-mail de son compte (le même que dans l’appli) sur la page des correcteurs. Il voit toutes les matières signalées.</p></div>
-      <label class="cnote">Avis identiques requis <select class="field" id="dcreq" style="width:auto;display:inline-block;margin-left:4px">${[1,2,3,4,5].map(n=>`<option ${n===DC.req?'selected':''}>${n}</option>`).join('')}</select></label></div>
+      <div class="cnote" style="max-width:340px"><b>Publication</b><br><label><input type="radio" name="dcpub" value="admins" ${DC.pub==='admins'?'checked':''}> Seulement toi et le valideur</label><br><label><input type="radio" name="dcpub" value="auto" ${DC.pub!=='admins'?'checked':''}> Aussi quand <select class="field" id="dcreq" style="width:auto;display:inline-block;padding:2px 6px">${[1,2,3,4,5].map(n=>`<option ${n===DC.req?'selected':''}>${n}</option>`).join('')}</select> correcteurs sont d’accord</label></div></div>
     <div class="row wrap" style="gap:6px;margin-bottom:8px"><input class="field" id="dcmail" type="email" placeholder="E-mail du correcteur" style="flex:2;min-width:200px"><input class="field" id="dcnom" placeholder="Nom affiché" style="flex:1;min-width:140px"><button class="btn pri" id="dcadd">Ajouter</button></div>
-    ${DC.eq.length ? `<div class="tablewrap"><table class="t"><thead><tr><th>Correcteur</th><th>Avis donnés</th><th>Fiabilité</th><th></th></tr></thead><tbody>${DC.eq.map(c=>{ const t = (c.accords||0)+(c.desaccords||0);
+    ${DC.eq.length ? `<div class="tablewrap"><table class="t"><thead><tr><th>Correcteur</th><th>Avis donnés</th><th>Fiabilité</th><th></th><th>Rôle</th><th>En cours</th></tr></thead><tbody>${DC.eq.map(c=>{ const t = (c.accords||0)+(c.desaccords||0);
       return `<tr><td><b>${esc(c.nom)}</b><div class="cnote">${esc(c.email)}</div></td><td>${c.avis||0}</td><td>${t?`<b>${Math.round((c.accords||0)*100/t)} %</b> <span class="cnote">d’accord avec la décision (${c.accords}/${t})</span>`:'<span class="cnote">—</span>'}</td>
-        <td><button class="btn sm" data-dcact="${esc(c.email)}" data-v="${c.actif?0:1}">${c.actif?'⏸️ Retirer':'▶️ Réactiver'}</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="cnote" style="margin:0">Aucun correcteur pour l’instant.</p>'}
+        <td><button class="btn sm" data-dcact="${esc(c.email)}" data-v="${c.actif?0:1}">${c.actif?'⏸️ Retirer':'▶️ Réactiver'}</button></td>
+        <td><select class="field" data-dcrole="${esc(c.email)}" style="width:auto;padding:4px 8px"><option value="correcteur" ${c.role!=='valideur'?'selected':''}>Correcteur</option><option value="valideur" ${c.role==='valideur'?'selected':''}>🔑 Valideur (vu comme « administrateur »)</option></select></td>
+        <td>${c.en_cours?'🔒 '+c.en_cours+' fiche'+(c.en_cours>1?'s':''):'—'}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="cnote" style="margin:0">Aucun correcteur pour l’instant.</p>'}
     <div class="row wrap" style="gap:6px;margin-top:10px"><input class="field" id="dclien" readonly value="${esc(dcLien())}" style="flex:1;min-width:220px"><button class="btn sm" id="dccopie">📋 Copier le lien</button><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Page des correcteurs Révision INFAS : '+dcLien())}">WhatsApp</a></div>
     ${DC.eq.some(c=>c.actif) ? `<div class="row wrap" style="gap:6px;margin-top:8px;align-items:center"><span class="cnote" style="flex:1;min-width:200px">📣 Prévenir l’équipe : ${dcAfaire()} question${dcAfaire()>1?'s':''} sans avis${nA?' · '+nA+' à arbitrer':''}</span>
       <a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(dcMessage())}">WhatsApp (groupe)</a>
       <a class="btn sm" href="mailto:?bcc=${encodeURIComponent(DC.eq.filter(c=>c.actif).map(c=>c.email).join(','))}&subject=${encodeURIComponent('Révision INFAS : questions à vérifier')}&body=${encodeURIComponent(dcMessage())}">✉️ E-mail à l’équipe</a></div>` : ''}</div>`;
-  const filt = `<div class="row wrap" style="gap:6px;margin-bottom:12px">${[['tous','Tous',DC.L.length],['arb','⚖️ À arbitrer',nA],['avis','Avec avis',nV],['sans','Sans avis',DC.L.length-nV]].map(([k,t,n])=>`<button class="btn sm ${DC.f===k?'pri':''}" data-dcf="${k}">${t} · ${n}</button>`).join('')}</div>`;
-  return head + eq + filt + (L.length ? L.slice(0, 80).map(dcCarte).join('') : '<div class="card"><p class="muted" style="margin:0">Aucun dossier ici.</p></div>');
+  const filt = `<div class="row wrap" style="gap:6px;margin-bottom:12px">${[['tous','Tous',DC.L.length],['arb','⚖️ À arbitrer',nA],['avis','Avec avis',nV],['sans','Sans avis',DC.L.length-nV],['val','✅ À valider',nVal],['pris','🔒 Pris en charge',nPris],['ren','↩️ Renvoyés',nRen]].map(([k,t,n])=>`<button class="btn sm ${DC.f===k?'pri':''}" data-dcf="${k}">${t} · ${n}</button>`).join('')}
+    <select class="field" id="dcffil" style="width:auto;padding:4px 8px"><option value="">Toutes filières</option>${['IDE','SF','AUX'].map(f=>`<option value="${f}" ${F.fil===f?'selected':''}>${f==='AUX'?'Auxiliaires':f}</option>`).join('')}</select>
+    <select class="field" id="dcfmat" style="width:auto;padding:4px 8px"><option value="">Toutes matières</option>${MATS.map(m=>`<option value="${esc(m)}" ${F.mat===m?'selected':''}>${esc(matName(m))}</option>`).join('')}</select>
+    <select class="field" id="dcftri" style="width:auto;padding:4px 8px"><option value="recent">Plus récents d’abord</option><option value="ancien" ${F.tri==='ancien'?'selected':''}>Plus anciens d’abord</option></select></div>`;
+  const J = DC.jr, ACT = {proposition:'✏️ Proposition', question_juste:'👍 Question juste', passe:'⏭️ Ne sait pas', prend:'✋ Prend', lache:'Lâche', libere:'🔓 Libère', validee:'✅ Validée et publiée', confirmee:'✅ Confirmée juste', renvoyee:'↩️ Renvoyée', role:'🔑 Rôle', publication:'⚙️ Publication', vocal_acceptee:'🎙️ Vocal publié', vocal_interne:'🎙️ Vocal gardé entre vous', vocal_refusee:'🎙️ Vocal refusé'};
+  const suivi = !J ? '' : `<div class="card" style="margin-top:16px" id="dcsuivi"><h3 style="margin:0 0 8px">📈 Suivi de l’équipe (30 jours)</h3>
+    <div class="row wrap" style="gap:10px;margin-bottom:12px">${[['Délai moyen', J.stats && J.stats.delai_h!=null ? (J.stats.delai_h>=24 ? Math.floor(J.stats.delai_h/24)+' j '+Math.round(J.stats.delai_h%24)+' h' : J.stats.delai_h+' h') : '—'],['Corrections publiées', (J.stats&&J.stats.publiees)||0],['Confirmées justes', (J.stats&&J.stats.confirmees)||0],['Renvoyées', (J.stats&&J.stats.renvoyees)||0]].map(([t,v])=>`<div class="card" style="margin:0;flex:1;min-width:150px"><div class="cnote">${t}</div><b style="font-size:22px">${esc(v)}</b></div>`).join('')}</div>
+    ${J.stats && J.stats.par_correcteur && Object.keys(J.stats.par_correcteur).length ? `<div class="cnote" style="margin-bottom:10px">Propositions par correcteur : ${Object.entries(J.stats.par_correcteur).sort((a,b)=>b[1]-a[1]).map(([n,k])=>`<b>${esc(n)}</b> ${k}`).join(' · ')}</div>` : ''}
+    <h3 style="margin:0 0 6px">🧾 Journal</h3>${(J.journal||[]).length ? `<div class="tablewrap"><table class="t"><thead><tr><th>Quand</th><th>Qui</th><th>Quoi</th></tr></thead><tbody>${J.journal.slice(0,60).map(j=>`<tr><td>${esc(dhfr(j.t))}</td><td>${esc(j.nom||j.qui)}${j.role==='valideur'?' <span class="cnote">(valideur, vu « administrateur »)</span>':''}</td><td>${esc(ACT[j.action]||j.action)}${j.qid?' · '+esc(matName(String(j.qid).split('.')[0]))+' n° '+esc(j.qid):''}${j.detail&&j.detail.commentaire?' : « '+esc(j.detail.commentaire)+' »':''}${j.detail&&j.detail.role?' : '+esc(j.detail.email)+' → '+esc(j.detail.role):''}${j.detail&&j.detail.mode?' : '+(j.detail.mode==='admins'?'toi et le valideur':'avis identiques'):''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="cnote" style="margin:0">Rien pour l’instant.</p>'}
+    <p class="cnote" style="margin:8px 0 0">Le vrai nom du valideur n’apparaît que pour toi.</p></div>`;
+  return head + eq + filt + (L.length ? L.slice(0, 80).map(dcCarte).join('') : '<div class="card"><p class="muted" style="margin:0">Aucun dossier ici.</p></div>') + suivi;
 };
 const dcAfaire = () => DC.L.filter(d=>!(d.avis||[]).some(a=>a.decision!=='passe')).length;
 const dcMessage = () => `Bonjour l’équipe 👋\n${dcAfaire()} question${dcAfaire()>1?'s':''} signalée${dcAfaire()>1?'s':''} par les élèves attend${dcAfaire()>1?'ent':''} votre avis.\nVérifiez-les avec votre cours ici : ${dcLien()}\nMerci !`;
@@ -3359,6 +3397,19 @@ AFTER.dossiers = ()=>{
   document.querySelectorAll('#view [data-photo]').forEach(async el=>{ const u = await photoUrl(el.dataset.photo); el.innerHTML = u ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Photo envoyée par l’élève" loading="lazy"></a>` : '<span class="cnote">📷 Photo jointe</span>'; });
   const re = $('#dcre'); if(re) re.onclick = ()=>{ DC.etat=''; render(); };
   document.querySelectorAll('[data-dcf]').forEach(b=>b.onclick=()=>{ DC.f = b.dataset.dcf; render(); });
+  document.querySelectorAll('[name=dcpub]').forEach(r=>r.onchange=async ()=>{ const {data, error} = await SB.rpc('correction_publication', {p_mode:r.value}); if(error || !data || !data.ok) return toast('Erreur : '+(error?error.message:'refusé'));
+    DC.pub = r.value; audit('Publication des corrections', r.value); toast(r.value==='admins' ? 'Seuls toi et le valideur publiez.' : 'Publication aussi par avis identiques.'); render(); });
+  document.querySelectorAll('[data-dcrole]').forEach(s=>s.onchange=async ()=>{ const {data, error} = await SB.rpc('correcteur_role', {p_email:s.dataset.dcrole, p_role:s.value}); if(error || !data || !data.ok) return toast('Erreur : '+(error?error.message:'refusé'));
+    audit('Rôle de correcteur', s.dataset.dcrole+' → '+s.value); toast(s.value==='valideur' ? '🔑 Valideur : il valide comme toi ; les autres le voient « Administrateur ».' : 'Rôle : correcteur.'); dcCharger(); });
+  document.querySelectorAll('[data-dclib]').forEach(b=>b.onclick=async ()=>{ const {error} = await SB.rpc('fiche_lacher', {p_qid:b.dataset.dclib}); if(error) return toast('Erreur : '+error.message); toast('Fiche libérée.'); dcCharger(); });
+  document.querySelectorAll('[data-dcren]').forEach(b=>b.onclick=async ()=>{ const c = prompt('Commentaire pour le correcteur (ce qu’il doit revoir) :', ''); if(c===null) return;
+    const {data, error} = await SB.rpc('avis_renvoyer', {p_qid:b.dataset.dcren, p_signature:b.dataset.sig, p_commentaire:c}); if(error || !data || !data.ok) return toast('Erreur : '+(error?error.message:'avis introuvable'));
+    audit('Proposition renvoyée', b.dataset.dcren); toast('↩️ Proposition renvoyée avec ton commentaire.'); dcCharger(); });
+  const ffil = $('#dcffil'); if(ffil) ffil.onchange = ()=>{ DC.ff.fil = ffil.value; render(); };
+  const fmat = $('#dcfmat'); if(fmat) fmat.onchange = ()=>{ DC.ff.mat = fmat.value; render(); };
+  const ftri = $('#dcftri'); if(ftri) ftri.onchange = ()=>{ DC.ff.tri = ftri.value; render(); };
+  document.querySelectorAll('#view audio[data-vxa]').forEach(async a=>{ const n = (VXA.L||[]).find(x=>x.id===a.dataset.vxa); if(!n) return; const u = VXA.url[n.id]; if(u && u.t > Date.now()-50*60e3){ a.src = u.u; return; }
+    try{ const {data} = await SB.storage.from('notes-vocales-attente').createSignedUrl(n.chemin, 3600); if(data){ VXA.url[n.id] = {u:data.signedUrl, t:Date.now()}; a.src = data.signedUrl; } }catch(e){} });
   const rq = $('#dcreq'); if(rq) rq.onchange = async ()=>{ const {error} = await SB.rpc('correction_avis_requis', {p_n:+rq.value}); if(error) return toast('Erreur : '+error.message); DC.req = +rq.value; audit('Avis requis pour publier', rq.value); toast('Réglé : '+rq.value+' avis identiques.'); render(); };
   const ad = $('#dcadd'); if(ad) ad.onclick = async ()=>{ const m = $('#dcmail').value.trim(), n = $('#dcnom').value.trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return toast('E-mail invalide.');
     const {data, error} = await SB.rpc('correcteur_enregistrer', {p_email:m, p_nom:n||null, p_actif:true}); if(error || !data || !data.ok) return toast('Erreur : '+(error?error.message:'e-mail invalide'));
@@ -3366,7 +3417,7 @@ AFTER.dossiers = ()=>{
   document.querySelectorAll('[data-dcact]').forEach(b=>b.onclick=async ()=>{ const {error} = await SB.rpc('correcteur_enregistrer', {p_email:b.dataset.dcact, p_nom:null, p_actif:b.dataset.v==='1'}); if(error) return toast('Erreur : '+error.message); dcCharger(); });
   const cp = $('#dccopie'); if(cp) cp.onclick = ()=>{ try{ navigator.clipboard.writeText(dcLien()); toast('Lien copié.'); }catch(e){ $('#dclien').select(); } };
   document.querySelectorAll('[data-dcval]').forEach(b=>b.onclick=()=>{ const d = DC.L.find(x=>x.qid===b.dataset.dcval), g = d && dcGroupes(d).find(x=>x.sig===b.dataset.sig); if(!g) return;
-    confirmModal(g.decision==='rejet'?'Confirmer que la question est juste ?':'Publier cette correction ?', g.decision==='rejet'?'Le dossier est fermé et les élèves qui ont signalé sont prévenus.':'Bonne réponse : <b>'+esc(dcRepTxt(g.prop, qxQ(d.qid)))+'</b>. Elle part chez tous les élèves et ceux qui ont signalé sont prévenus.', 'Oui', ()=>dcAvis(d.qid, g.decision, g.prop)); });
+    confirmModal(g.decision==='rejet'?'Confirmer que la question est juste ?':'Publier cette correction ?', g.decision==='rejet'?'Le dossier est fermé et les élèves qui ont signalé sont prévenus.':'Bonne réponse : <b>'+esc(dcRepTxt(g.prop, qxQ(d.qid)))+'</b>. Elle part chez tous les élèves et ceux qui ont signalé sont prévenus.', 'Oui', async ()=>{ await dcAvis(d.qid, g.decision, g.prop); await dcVocauxApres(d.qid); }); });
   document.querySelectorAll('[data-dcjuste]').forEach(b=>b.onclick=()=>confirmModal('La question est juste ?', 'Le dossier est fermé et les élèves qui ont signalé sont prévenus que la réponse est confirmée.', 'Oui', ()=>dcAvis(b.dataset.dcjuste, 'rejet', {})));
   document.querySelectorAll('[data-dcmoi]').forEach(b=>b.onclick=()=>dcMaReponse(b.dataset.dcmoi));
 };
@@ -4352,7 +4403,7 @@ async function voxAttenteCharger(force){
   VXA.etat = 'charge';
   try{ const {data, error} = await SB.rpc('notes_vocales_liste'); if(error) throw error; VXA.L = Array.isArray(data) ? data : []; VXA.etat = 'ok'; }
   catch(e){ VXA.L = []; VXA.etat = voxSql(e) ? 'sql' : 'err'; }
-  VXA.t = Date.now(); if(page==='questions'||page==='auxiliaires') render(); }
+  VXA.t = Date.now(); if(page==='questions'||page==='auxiliaires'||page==='dossiers') render(); }
 function voxAttenteCarte(){
   if(MODE==='supabase' && SB && !VXA.etat) setTimeout(()=>voxAttenteCharger(), 0);
   if(VXA.etat!=='ok' || !VXA.L.length) return '';
@@ -4370,13 +4421,7 @@ function voxAttenteBind(){
     try{ const {data} = await SB.storage.from('notes-vocales-attente').createSignedUrl(n.chemin, 3600); if(data){ VXA.url[n.id] = {u:data.signedUrl, t:Date.now()}; a.src = data.signedUrl; } }catch(e){} });
   c.querySelectorAll('[data-qedit]').forEach(b=>b.onclick=()=>qxEditer(b.dataset.qedit));
   c.querySelectorAll('[data-vxok]').forEach(b=>b.onclick=async()=>{ const n = VXA.L.find(x=>x.id===b.dataset.vxok); if(!n) return; b.disabled = true; b.textContent = '⏳ Publication…';
-    try{ const dl = await SB.storage.from('notes-vocales-attente').download(n.chemin); if(dl.error) throw dl.error;
-      const e = (/\.([a-z0-9]+)$/i.exec(n.chemin)||[])[1], ty = VOX_TYPE[String(e||'').toLowerCase()] || String(dl.data.type||'').split(';')[0];
-      const url = await voxEnvoyer(n.qid, new Blob([dl.data], {type:ty}));
-      await voxPublier(n.qid, url, 'Note vocale de '+(n.nom||n.auteur)+' acceptée');
-      const r = await SB.rpc('note_vocale_traiter', {p_id:n.id, p_statut:'acceptee'}); if(r.error) throw r.error;
-      SB.storage.from('notes-vocales-attente').remove([n.chemin]).catch(()=>{});
-      VXA.L = VXA.L.filter(x=>x.id!==n.id); toast('🎙️ Note acceptée et publiée.', 5000); render(); }
+    try{ await voxAccepter(n); toast('🎙️ Note acceptée et publiée.', 5000); render(); }
     catch(e){ b.disabled = false; b.textContent = '✅ Accepter et publier'; toast(voxMsgErr(e), 7000); } });
   c.querySelectorAll('[data-vxko]').forEach(b=>b.onclick=async()=>{ const n = VXA.L.find(x=>x.id===b.dataset.vxko); if(!n || !confirm('Refuser cette note vocale ?')) return; b.disabled = true;
     try{ const r = await SB.rpc('note_vocale_traiter', {p_id:n.id, p_statut:'refusee'}); if(r.error) throw r.error; audit('Note vocale de '+(n.nom||n.auteur)+' refusée', n.qid);
