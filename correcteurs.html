@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6C3BF5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <style>
 /* même apparence que le tableau de bord (couleurs, polices, cartes, boutons) */
 :root{
@@ -17,8 +17,8 @@
   --violet:#6C3BF5; --violet-ink:#4A22C9; --teal:#17B3A3; --amber:#E89A2C; --red:#E04848; --green:#1E9E6A;
   --shadow:0 1px 2px rgba(31,26,61,.04),0 8px 24px -12px rgba(31,26,61,.12);
   --r-lg:22px; --r-md:14px;
-  --display:"Bricolage Grotesque",ui-rounded,system-ui,sans-serif;
-  --body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --lire:"Lora",Georgia,"Times New Roman",serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 :root[data-theme="dark"]{
   --paper:#13111F; --card:#1C1930; --ink:#EEEAFB; --muted:#A39DBD; --line:#2C2846; --soft:#25213C;
@@ -94,6 +94,39 @@ a{color:var(--violet-ink)}
 .fbar .btn{flex:1;min-height:52px;font-size:16px}.fbar .btn.pri{flex:2}
 .lblf{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:12px 0 4px;display:block}
 .fiche .q{font-size:17px;line-height:1.45}
+/* 30/11/2026 : lecture agréable (Lora pour lire, Inter pour l'interface), matières en grand, vocal mis en avant, évaluation à plusieurs */
+.mgh{display:flex;align-items:center;gap:10px;margin:18px 2px 10px}.mgh .e{font-size:22px}.mgh b{font-family:var(--display);font-size:20px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--violet-ink);line-height:1.2}
+.mgh ~ .fiche .mat{display:none}
+.mgh .n{margin-left:auto;flex:none;white-space:nowrap;background:var(--soft);color:var(--violet-ink);font-weight:700;font-size:12.5px;border-radius:99px;padding:4px 10px}
+.fiche .mat{font-family:var(--display);font-size:17px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--violet-ink)}
+.fiche .qtx{font-family:var(--lire);font-size:20px;line-height:1.5;font-weight:600;margin:10px 0 12px;white-space:pre-line;color:var(--ink)}
+.opc{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--paper);margin:0 0 8px;border:1.5px solid var(--line)}
+.opc .l{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--soft);color:var(--violet-ink);font-family:var(--body)}
+.opc .t{font-family:var(--lire);font-size:17px;line-height:1.5;flex:1}.opc .t small{display:block;font-family:var(--body);font-size:12.5px;font-weight:700;color:var(--green);margin-top:2px}
+.opc .pc{flex:none;font-size:12.5px;color:var(--muted);font-weight:600;padding-top:3px}
+.opc.app{border-color:var(--green);background:#F0FBF5}.opc.app .l{background:var(--green);color:#fff}
+:root[data-theme="dark"] .opc.app{background:#12301F}
+.lab{font-size:13.5px;font-weight:600;color:var(--muted);margin:16px 0 8px}
+.expl{font-family:var(--lire);font-size:16px;line-height:1.6;background:var(--soft);border-radius:14px;padding:12px 14px;white-space:pre-line}
+.bul{background:var(--paper);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 14px;margin:0 0 8px;max-width:92%}
+.bul .w{font-size:12.5px;color:var(--muted);font-weight:600}.bul .m{font-family:var(--lire);font-size:16px;line-height:1.55}
+details.vxc{margin-top:14px;border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#FF6A3D 0%,#E0399B 55%,#7B3BF5 100%);box-shadow:0 10px 30px -10px rgba(224,57,155,.6);color:#fff}
+details.vxc>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;color:#fff;font-size:15px;cursor:pointer}
+details.vxc>summary::-webkit-details-marker{display:none}
+details.vxc>summary b{font-family:var(--display);font-size:18px;display:block}
+details.vxc>summary .mic{margin-left:auto;flex:none;width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px;animation:respire 2.4s ease-in-out infinite}
+@keyframes respire{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}50%{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
+details.vxc .vxz{background:var(--card);color:var(--ink);padding:12px 14px;border-radius:0 0 20px 20px}
+.vxwave{display:flex;gap:3px;align-items:end;height:18px;margin-top:6px}.vxwave i{width:4px;border-radius:2px;background:rgba(255,255,255,.9);transform-origin:bottom;animation:vague 1.1s ease-in-out infinite}
+.vxwave i:nth-child(2n){animation-delay:.2s}.vxwave i:nth-child(3n){animation-delay:.4s}
+@keyframes vague{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){details.vxc>summary .mic,.vxwave i{animation:none}}
+.eqp{background:var(--paper);border-radius:14px;padding:12px 14px;margin:0 0 10px;border-left:5px solid var(--violet)}
+.eqp.alt{border-left-color:var(--amber)}.eqp h4{margin:0 0 4px;font-family:var(--lire);font-size:16.5px;line-height:1.45;font-weight:600}
+.eqp .w{font-size:13px;color:var(--muted)}.eqp .x{font-family:var(--lire);font-size:15px;line-height:1.5;margin-top:4px}
+.votes{display:flex;gap:6px;margin-top:8px}.votes .btn{border-radius:99px;min-height:38px}.votes .on{background:var(--violet);border-color:var(--violet);color:#fff}
+.vxmini{display:flex;align-items:center;gap:8px;margin-top:8px;background:linear-gradient(90deg,#FFE4EE,#EFE6FF);border-radius:14px;padding:6px 10px;font-size:13px;font-weight:600;color:#9D174D}
+.vxmini audio{flex:1;height:32px;min-width:0}
 </style>
 </head>
 <body>
@@ -116,7 +149,7 @@ const QL = 'ABCDEFGH', $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const quand = iso => { try{ return new Date(iso).toLocaleString('fr-FR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}); }catch(e){ return ''; } };
 function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(()=>e.classList.remove('on'), 2800); }
-let FILT = {fil:'tous', mat:'', tri:'recent', libres:false}, LIEN = (/#d=([A-Za-z0-9._:-]{1,80})/.exec(location.hash)||[])[1] || null;
+let VOTES = {}, VXE = {}, FILT = {fil:'tous', mat:'', tri:'recent', libres:false}, LIEN = (/#d=([A-Za-z0-9._:-]{1,80})/.exec(location.hash)||[])[1] || null;
 let SB = null, MOI = null, D = {L:[], req:3}, ONG = 'afaire', OUV = null, W = null, QETAT = '', FIX = false;
 let RUB = (/[?&]r=(desactivees|suspects|doublons|sujets)\b/.exec(location.search)||[])[1] || 'signales', SUJ = null, SUS = null, DBL = null, AVQ = {}, LIM = 15;
 const PH = {};
@@ -163,9 +196,9 @@ async function dossiers(){
   D = {L:data.dossiers||[], req:data.avis_requis||3, pub:data.publication||'auto'}; FIX = false;
   /* lien partagé (WhatsApp) : …/correcteurs.html#d=<n°> → la fiche s'ouvre directement après la connexion */
   if(LIEN){ const d = D.L.find(x=>x.qid===LIEN); RUB = 'signales'; ONG = d && monAvis(d) && !monAvis(d).renvoye ? 'fait' : 'afaire'; FILT = {fil:'tous', mat:'', tri:'recent', libres:false};
-    if(d && !(d.prise && !d.prise.moi)) OUV = LIEN; rendre(); const c = document.getElementById('f-'+LIEN); if(c) c.scrollIntoView({block:'start'}); else toast('Cette fiche est déjà traitée.'); LIEN = null; }
+    if(d) OUV = LIEN; rendre(); const c = document.getElementById('f-'+LIEN); if(c) c.scrollIntoView({block:'start'}); else toast('Cette fiche est déjà traitée.'); LIEN = null; }
   else rendre();
-  verifierNumeros(); alerter();
+  verifierNumeros(); alerter(); chargerEquipe();
 }
 /* l'appli des élèves, chargée en arrière-plan : texte, propositions et réponse actuelle de chaque question */
 function chargerAppli(){ if(QETAT) return; QETAT = 'charge';
@@ -198,7 +231,7 @@ async function verifierNumeros(){ if(FIX || QETAT!=='ok' || !D.L.length) return;
 
 const monAvis = d => (d.avis||[]).find(a=>a.moi);
 const lettres = k => k==='V' ? 'Vrai' : k==='F' ? 'Faux' : String(k||'').split('').join('+');
-function groupes(d){ const G = {}; (d.avis||[]).filter(a=>a.decision!=='passe').forEach(a=>{ const g = G[a.signature] = G[a.signature] || {decision:a.decision, prop:a.prop||{}, noms:[]}; g.noms.push(a.moi?'toi':a.nom); }); return Object.values(G).sort((x,y)=>y.noms.length-x.noms.length); }
+function groupes(d){ const G = {}; (d.avis||[]).filter(a=>a.decision!=='passe').forEach(a=>{ const g = G[a.signature] = G[a.signature] || {decision:a.decision, prop:a.prop||{}, sig:a.signature, noms:[]}; g.noms.push(a.moi?'toi':a.nom); }); return Object.values(G).sort((x,y)=>y.noms.length-x.noms.length); }
 /* ---------- rubriques (menu ☰ en haut à gauche) ---------- */
 const RUBS = [
   ['signales', '⚑', 'Questions signalées', 'Les élèves ont signalé une erreur.'],
@@ -244,14 +277,18 @@ const nomMat = m => { try{ return (W && W.eval('(MAT.find(x=>x.id==='+JSON.strin
 const filDe = d => { const m = String((question(d.qid)||{}).m || d.mat || d.qid.split('.')[0]);
   if(/^xaux/i.test(m)) return ['AUX']; try{ const f = W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).fil'); return Array.isArray(f) && f.length ? f : ['IDE','SF']; }catch(e){ return ['IDE','SF']; } };
 const matDe = d => String((question(d.qid)||{}).m || d.mat || d.qid.split('.')[0]);
-const statut = d => { const m = monAvis(d); if(m && m.renvoye) return ['r','↩️ Renvoyé']; if(d.prise) return ['p', d.prise.moi ? '✋ Pris par toi' : 'Pris en charge'];
+const statut = d => { const m = monAvis(d); if(m && m.renvoye) return ['r','↩️ Renvoyé']; if(m && m.decision!=='passe') return ['v', D.pub==='admins' ? '📨 Envoyée · en attente de validation' : '📨 Envoyée'];
   if((d.avis||[]).some(a=>a.decision!=='passe')) return ['v', D.pub==='admins' ? 'En attente de validation' : 'Avec avis']; return ['n','Nouveau']; };
 function filtrer(L){ let R = L.filter(d=>(FILT.fil==='tous' || filDe(d).includes(FILT.fil)) && (!FILT.mat || matDe(d)===FILT.mat) && (!FILT.libres || !d.prise || d.prise.moi));
   return FILT.tri==='ancien' ? R.slice().sort((a,b)=>String(a.premier||a.dernier||'').localeCompare(String(b.premier||b.dernier||''))) : R; }
 function filtresHTML(L){ const M = [...new Set(L.map(matDe))].sort((a,b)=>nomMat(a).localeCompare(nomMat(b)));
   return `<div class="chips">${[['tous','Toutes'],['IDE','IDE'],['SF','SF'],['AUX','Auxiliaires']].map(([k,t])=>`<button class="btn sm ${FILT.fil===k?'on':''}" data-fil="${k}">${t}</button>`).join('')}</div>
     <div class="chips"><select class="field" id="fmat" style="width:auto;padding:6px 10px;font-size:14px;border-radius:99px"><option value="">Toutes les matières</option>${M.map(m=>`<option value="${esc(m)}" ${FILT.mat===m?'selected':''}>${esc(nomMat(m))}</option>`).join('')}</select>
-      <button class="btn sm ${FILT.tri==='ancien'?'on':''}" data-tri="1">${FILT.tri==='ancien'?'Plus anciennes d’abord':'Plus récentes d’abord'}</button><button class="btn sm ${FILT.libres?'on':''}" data-libres="1">🔓 Libres</button></div>`; }
+      <button class="btn sm ${FILT.tri==='ancien'?'on':''}" data-tri="1">${FILT.tri==='ancien'?'Plus anciennes d’abord':'Plus récentes d’abord'}</button></div>`; }
+/* questions classées par matière : grand titre en majuscules + nombre */
+const emoMat = m => { try{ return (W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).emo||""')) || '📚'; }catch(e){ return '📚'; } };
+function parMatiere(L, rendu, mot){ const G = {}; L.forEach(d=>{ const m = matDe(d); (G[m] = G[m] || []).push(d); });
+  return Object.keys(G).sort((a,b)=>nomMat(a).localeCompare(nomMat(b))).map(m=>`<div class="mgh"><span class="e">${esc(emoMat(m))}</span><b>${esc(nomMat(m))}</b><span class="n">${G[m].length} ${mot||'question'}${G[m].length>1?'s':''}</span></div>` + G[m].map(rendu).join('')).join(''); }
 function contenu(){
   const vide = t => `<div class="card"><p class="muted" style="margin:0">${t}</p></div>`;
   if(RUB==='sujets'){
@@ -273,12 +310,12 @@ function contenu(){
   if(RUB==='desactivees'){
     if(QETAT!=='ok') return vide('⏳ Chargement des questions de l’appli…');
     const L = desactivees();
-    return L.length ? `<div class="row" style="margin:0 0 10px"><button class="btn sm" id="offwa" style="background:#25d366;border-color:#25d366;color:#fff">💬 Partager la liste</button></div>` + L.slice(0, LIM).map(id=>carte(pseudo(id))).join('') + plus(L.length) : vide('✅ Aucune question désactivée pour l’instant.');
+    return L.length ? `<div class="row" style="margin:0 0 10px"><button class="btn sm" id="offwa" style="background:#25d366;border-color:#25d366;color:#fff">💬 Partager la liste</button></div>` + parMatiere(L.slice(0, LIM).map(id=>pseudo(id)), carte, 'désactivée') + plus(L.length) : vide('✅ Aucune question désactivée pour l’instant.');
   }
   const ren = d => { const m = monAvis(d); return m && m.renvoye; };
   const af = filtrer(D.L.filter(d=>!monAvis(d) || ren(d))), fait = filtrer(D.L.filter(d=>monAvis(d) && !ren(d))), L = ONG==='afaire' ? af : fait;
   return filtresHTML(D.L) + `<div class="tabs"><button class="btn sm ${ONG==='afaire'?'on':''}" data-ong="afaire">À vérifier · ${af.length}</button><button class="btn sm ${ONG==='fait'?'on':''}" data-ong="fait">Mes avis donnés · ${fait.length}</button></div>`
-    + (L.length ? L.map(carte).join('') : vide(ONG==='afaire'?'🎉 Rien à vérifier pour l’instant. Merci !':'Aucun avis donné pour l’instant.'));
+    + (L.length ? parMatiere(L, carte) : vide(ONG==='afaire'?'🎉 Rien à vérifier pour l’instant. Merci !':'Aucun avis donné pour l’instant.'));
 }
 const plus = n => n > LIM ? `<button class="btn" id="plus" style="width:100%">Voir plus (${n-LIM} de plus)</button>` : '';
 function rendre(){
@@ -286,7 +323,7 @@ function rendre(){
   const R = RUBS.find(x=>x[0]===RUB);
   vue(`${MOI && MOI.admin ? '<p class="msg">Tu es connecté en administrateur : ton avis publie la correction tout de suite.</p>' : ''}
     <div class="row" style="margin:4px 0 6px;align-items:flex-end"><h1 class="titre" style="flex:1">${R[1]} ${R[2]}</h1><button class="btn sm" id="maj" aria-label="Actualiser">↻</button>${ALERTE.dispo && ALERTE.perm!=='granted' ? `<button class="btn sm" id="alon">🔔 ${ALERTE.perm==='denied'?'Alertes bloquées':'Activer les alertes'}</button>` : ''}</div>
-    <p class="muted small" style="margin:0 0 10px">${R[3]} Vérifie avec ton cours : ${D.pub==='admins' ? 'Daniel valide chaque proposition avant de la publier.' : D.req+' avis identiques publient la correction ; si les avis diffèrent, Daniel tranche.'} Touche « ✋ Je prends » pour réserver une fiche. <a href="#" id="voirmenu">☰ Autres rubriques</a></p>
+    <p class="muted small" style="margin:0 0 10px">${R[3]} Vérifie avec ton cours : ${D.pub==='admins' ? 'Daniel valide chaque proposition avant de la publier.' : D.req+' avis identiques publient la correction ; si les avis diffèrent, Daniel tranche.'} Toute l’équipe peut proposer une réponse pour la même question. <a href="#" id="voirmenu">☰ Autres rubriques</a></p>
     ${QETAT==='charge' ? '<p class="muted small">⏳ Chargement des questions de l’appli…</p>' : QETAT==='err' ? '<p class="msg bad">Impossible de charger l’appli des élèves : les questions s’afficheront avec le texte envoyé par les élèves.</p>' : ''}
     ${contenu()}`);
   document.querySelectorAll('[data-ong]').forEach(b=>b.onclick=()=>{ ONG = b.dataset.ong; OUV = null; rendre(); });
@@ -310,8 +347,11 @@ function rendre(){
   const al = $('#alon'); if(al) al.onclick = activerAlertes;
   document.querySelectorAll('[data-juste]').forEach(b=>b.onclick=()=>envoyer(b.dataset.juste, 'rejet', {}));
   document.querySelectorAll('[data-passe]').forEach(b=>b.onclick=()=>envoyer(b.dataset.passe, 'passe', {}));
-  document.querySelectorAll('[data-faux]').forEach(b=>b.onclick=()=>prendre(b.dataset.faux));
-  document.querySelectorAll('[data-annul]').forEach(b=>b.onclick=()=>{ const q = OUV; OUV = null; rendre(); if(q) lacher(q, true); });
+  document.querySelectorAll('[data-faux]').forEach(b=>b.onclick=()=>{ OUV = b.dataset.faux; rendre(); const c = document.getElementById('f-'+OUV); if(c) c.scrollIntoView({block:'start'}); });
+  document.querySelectorAll('[data-vote]').forEach(b=>b.onclick=()=>voter(b.dataset.vq, b.dataset.vs, +b.dataset.vote));
+  document.querySelectorAll('[data-wag]').forEach(b=>b.onclick=()=>discuter(b.dataset.wag));
+  document.querySelectorAll('audio[data-vxe]').forEach(a=>ecouterEquipe(a));
+  document.querySelectorAll('[data-annul]').forEach(b=>b.onclick=()=>{ OUV = null; rendre(); });
   document.querySelectorAll('[data-prop]').forEach(b=>b.onclick=async ()=>{ const qid = b.dataset.prop, q = question(qid), f = document.getElementById('f-'+qid);
     const v = [...f.querySelectorAll('[name=r]:checked')].map(x=>+x.value); if(!v.length) return toast('Choisis la bonne réponse.');
     const p = q && q.t==='vf' ? {v:v[0]} : v.length>1 ? {am:v.sort((a,b)=>a-b)} : {a:v[0]};
@@ -333,23 +373,35 @@ async function copiePublique(path, qid){ try{ const u = await photo(path); if(!u
 async function photo(p){ if(PH[p] && PH[p].t > Date.now()-50*60e3) return PH[p].u; try{ const {data} = await SB.storage.from('signalements').createSignedUrl(p, 3600); if(data){ PH[p] = {u:data.signedUrl, t:Date.now()}; return data.signedUrl; } }catch(e){} return null; }
 function carte(d){
   const q = question(d.qid), m = monAvis(d), G = groupes(d), ouvert = OUV===d.qid, ph = d.signalements.filter(s=>s.photo);
-  const choix = d.choix || {}, T = Object.values(choix).reduce((s,n)=>s+n,0);
+  const choix = d.choix || {}, T = Object.values(choix).reduce((s,n)=>s+n,0), pc = k => T && choix[k] ? Math.round(choix[k]*100/T)+' %' : '';
   const texte = q ? (q.s ? q.s+' — ' : '') + (q.q||'') : (d.signalements[0]||{}).question || '';
-  const S = statut(d);
+  const S = statut(d), voir = m || (MOI && MOI.admin);   /* les réponses de l'équipe : après avoir donné la sienne */
+  const bon = q ? (q.t==='vf' ? [q.v?0:1] : (Array.isArray(q.am) && q.am.length ? q.am : [q.a])) : [];
+  const opts = !q ? '' : q.t==='qcm' ? (q.o||[]).map((o,i)=>`<div class="opc ${bon.includes(i)?'app':''}"><span class="l">${QL[i]}</span><span class="t">${esc(o)}${bon.includes(i)?'<small>✓ Réponse de l’appli</small>':''}</span><span class="pc">${pc(QL[i])}</span></div>`).join('')
+    : q.t==='vf' ? ['Vrai','Faux'].map((o,i)=>`<div class="opc ${bon.includes(i)?'app':''}"><span class="l">${o[0]}</span><span class="t">${o}${bon.includes(i)?'<small>✓ Réponse de l’appli</small>':''}</span><span class="pc">${pc(i?'F':'V')}</span></div>`).join('')
+    : `<p style="margin:0">Réponse de l’appli : <span class="ok">${esc(repActuelle(q))}</span></p>`;
+  const vx = (VXE[d.qid]||[]).filter(n=>!n.moi), nEq = G.reduce((s,g)=>s+g.noms.length,0);
+  const equipe = !voir ? (nEq ? `<p class="small muted" style="margin:12px 0 0">👥 ${nEq} réponse${nEq>1?'s':''} de l’équipe : tu les verras après avoir donné la tienne.</p>` : '')
+    : (G.length || vx.length ? `<div class="lab">Les propositions de l’équipe</div>${G.map((g,i)=>{ const V = ((VOTES[d.qid]||{})[g.sig]) || {p:0,n:0,moi:0}, mien = m && m.signature===g.sig;
+        return `<div class="eqp ${i?'alt':''}"><h4>${g.decision==='rejet'?'👍 La question est juste':'✏️ '+esc(repTxt(g.prop, q))}</h4><div class="w">${esc(g.noms.join(', '))}</div>${g.prop.x?`<div class="x">${esc(g.prop.x)}</div>`:''}
+          ${mien ? '<div class="w" style="margin-top:6px">C’est ta proposition.</div>' : `<div class="votes"><button class="btn sm ${V.moi===1?'on':''}" data-vote="1" data-vq="${esc(d.qid)}" data-vs="${esc(g.sig)}">👍 ${V.p}</button><button class="btn sm ${V.moi===-1?'on':''}" data-vote="-1" data-vq="${esc(d.qid)}" data-vs="${esc(g.sig)}">👎 ${V.n}</button></div>`}</div>`; }).join('')}
+        ${vx.map(n=>`<div class="vxmini">🎙️ ${esc(n.nom)}${n.duree?' · '+vxcDuree(n.duree):''}<audio controls preload="none" data-vxe="${esc(n.id)}"></audio></div>`).join('')}
+        <button class="btn wa" style="width:100%;margin-top:10px;min-height:48px" data-wag="${esc(d.qid)}">💬 Discuter sur le groupe</button>` : '');
   return `<div class="card fiche" id="f-${esc(d.qid)}">
-    <div class="row"><b>${esc(nomMat(q ? q.m : d.mat))}</b><span class="st ${S[0]}">${S[1]}</span>${d.origine==='avis'?'<span class="pill">💬 proposée par l’équipe</span>':''}${d.eleves?`<span class="pill">⚑ ${d.eleves} élève${d.eleves>1?'s':''}</span>`:''}${d.suspect?`<span class="pill red">${Math.round(d.suspect.part*100)} % ont choisi ${esc(lettres(d.suspect.top))}</span>`:''}${G.length>1?'<span class="pill amber">avis différents</span>':''}${d.mise?'<span class="pill red">retirée de l’appli en attendant</span>':''}</div>
-    <p style="margin:8px 0 0;white-space:pre-line">${esc(String(texte).slice(0,1500))}</p>
-    ${q && q.t==='qcm' ? `<ol class="opts" type="A">${(q.o||[]).map(o=>`<li>${esc(o)}</li>`).join('')}</ol>` : q && q.t==='vf' ? '<p class="muted small" style="margin:4px 0 0">Vrai ou Faux</p>' : ''}
-    ${q ? `<p style="margin:8px 0 0">Réponse de l’appli : <span class="ok">${esc(repActuelle(q))}</span></p>${q.x?`<details><summary>Explication de l’appli</summary><p class="small" style="white-space:pre-line">${esc(String(q.x).replace(/\[\/?(?:b|i|u|g|tg|p)\]/g,'').slice(0,1500))}</p></details>`:''}` : ''}
+    <div class="row" style="align-items:center"><span class="mat">${esc(nomMat(q ? q.m : d.mat))}</span><span style="flex:1"></span><span class="st ${S[0]}">${S[1]}</span></div>
+    <div class="row" style="margin-top:6px">${d.origine==='avis'?'<span class="pill">💬 proposée par l’équipe</span>':''}${d.eleves?`<span class="pill">⚑ ${d.eleves} élève${d.eleves>1?'s':''}</span>`:''}${d.suspect?`<span class="pill red">${Math.round(d.suspect.part*100)} % ont choisi ${esc(lettres(d.suspect.top))}</span>`:''}${G.length>1&&voir?'<span class="pill amber">avis différents</span>':''}${d.mise?'<span class="pill red">retirée de l’appli en attendant</span>':''}</div>
+    <p class="qtx">${esc(String(texte).slice(0,1500))}</p>
+    ${opts}
+    ${q && q.x ? `<details style="margin-top:10px"><summary>Explication de l’appli</summary><div class="expl" style="margin-top:8px">${esc(String(q.x).replace(/\[\/?(?:b|i|u|g|tg|p)\]/g,'').slice(0,1500))}</div></details>` : ''}
     ${T ? `<p class="small muted" style="margin:6px 0 0">📊 Réponses des élèves : ${Object.entries(choix).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<b>${esc(lettres(k))}</b> ${Math.round(n*100/T)} %`).join(' · ')} <span class="muted">(${T})</span></p>` : ''}
-    ${d.signalements.length ? '' : '<!--'}<details ${ph.length?'open':''} style="margin-top:8px"><summary>Ce que disent les élèves (${d.signalements.length})</summary>${d.signalements.map(s=>`<div class="sig"><span class="muted small">${esc(s.prenom||'Élève')} · ${quand(s.t)}</span><div>${esc(s.message||'')}</div>${s.photo?`<div class="ph" data-photo="${esc(s.photo)}"><span class="muted small">📷 Chargement…</span></div>`:''}</div>`).join('')}</details>${d.signalements.length ? '' : '-->'}
-    ${G.length ? `<div style="margin-top:8px">${G.map(g=>`<p class="small" style="margin:4px 0">${g.decision==='rejet'?'👍 Question juste':'✏️ Bonne réponse : <b>'+esc(repTxt(g.prop, q))+'</b>'} — ${esc(g.noms.join(', '))}${g.prop.x?`<br><span class="muted">« ${esc(g.prop.x)} »</span>`:''}</p>`).join('')}</div>` : ''}
-    ${m ? `<p class="msg small" style="margin-bottom:6px">Ton avis : ${m.decision==='rejet'?'👍 la question est juste':m.decision==='passe'?'⏭️ je ne sais pas':'✏️ '+esc(repTxt(m.prop, q))}. Tu peux le changer.</p>` : ''}
-    ${q && (MOI && (MOI.correcteur || MOI.admin)) ? `<details class="vxc" data-vxq="${esc(d.qid)}" style="margin-top:8px"><summary>🎙️ Proposer une note vocale</summary><div class="vxz"></div></details>` : ''}
+    ${d.signalements.length ? `<div class="lab">Ce que disent les élèves (${d.signalements.length})</div>${d.signalements.slice(0,6).map(s=>`<div class="bul"><div class="w">${esc(s.prenom||'Élève')} · ${quand(s.t)}</div><div class="m">${esc(s.message||'')}</div>${s.photo?`<div class="ph" data-photo="${esc(s.photo)}"><span class="muted small">📷 Chargement…</span></div>`:''}</div>`).join('')}${d.signalements.length>6?`<p class="small muted">+ ${d.signalements.length-6} autre${d.signalements.length>7?'s':''}</p>`:''}` : ''}
+    ${m ? `<p class="msg small" style="margin:12px 0 0">Ton avis : ${m.decision==='rejet'?'👍 la question est juste':m.decision==='passe'?'⏭️ je ne sais pas':'✏️ '+esc(repTxt(m.prop, q))}. Tu peux le changer.</p>` : ''}
     ${m && m.renvoye && d.renvoi ? `<p class="msg small" style="background:#FCE7F3;color:#9D174D">↩️ Daniel te renvoie ta proposition${d.renvoi.c?' : « '+esc(d.renvoi.c)+' »':''}. Corrige-la puis renvoie-la.</p>` : ''}
-    ${ouvert ? formulaire(d, q, ph) : d.prise && !d.prise.moi ? `<p class="lock" style="margin:10px 0 0">🔒 Pris par ${esc(d.prise.nom)} · depuis ${esc(depuis(d.prise.t))}</p><div class="row" style="margin-top:8px"><button class="btn sm wa" data-wa="${esc(d.qid)}">💬 WhatsApp</button></div>`
-      : `<div class="row" style="margin-top:10px"><button class="btn pri" style="flex:1" data-faux="${esc(d.qid)}" ${q && !['qcm','vf'].includes(q.t)?'disabled title="Question ouverte : Daniel la corrige"':''}>✋ Je prends</button><button class="btn wa" data-wa="${esc(d.qid)}">💬 WhatsApp</button></div>
-        <div class="row" style="margin-top:8px"><button class="btn sm" data-juste="${esc(d.qid)}">👍 La question est juste</button><button class="btn sm" data-passe="${esc(d.qid)}">⏭️ Je ne sais pas</button></div>`}
+    ${equipe}
+    ${q && (MOI && (MOI.correcteur || MOI.admin)) ? `<details class="vxc" data-vxq="${esc(d.qid)}"><summary><span><b>🎙️ Explique en vocal</b>2 minutes suffisent · les élèves adorent<span class="vxwave">${'<i style="height:14px"></i>'.repeat(14)}</span></span><span class="mic">🎙️</span></summary><div class="vxz"></div></details>` : ''}
+    ${ouvert ? formulaire(d, q, ph)
+      : `<div class="row" style="margin-top:14px"><button class="btn" style="min-height:50px" data-juste="${esc(d.qid)}">👍 Juste</button><button class="btn pri" style="flex:1;min-height:50px" data-faux="${esc(d.qid)}" ${q && !['qcm','vf'].includes(q.t)?'disabled title="Question ouverte : Daniel la corrige"':''}>✏️ Proposer</button><button class="btn wa" style="min-height:50px" data-wa="${esc(d.qid)}" aria-label="Partager sur WhatsApp">💬</button></div>
+        <div class="row" style="margin-top:6px"><button class="btn sm" data-passe="${esc(d.qid)}">⏭️ Je ne sais pas</button></div>`}
   </div>`;
 }
 function formulaire(d, q, ph){
@@ -357,13 +409,13 @@ function formulaire(d, q, ph){
   const opts = q.t==='vf' ? ['Vrai','Faux'].map((t,i)=>`<label class="choice"><input type="radio" name="r" value="${1-i}"><span>${t}</span></label>`).join('')
     : (q.o||[]).map((o,i)=>`<label class="choice"><input type="checkbox" name="r" value="${i}"><span><b>${QL[i]}.</b> ${esc(o)}</span></label>`).join('');
   const B = brouillonLire(d.qid), mp = MAPH[d.qid];
-  return `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px" data-brouillon="${esc(d.qid)}" data-b='${esc(JSON.stringify(B||{}))}'><p class="lock" style="margin:0 0 6px">✋ Fiche prise par toi (réservée 2 h)</p><h2>Ta proposition : quelle est la bonne réponse ?</h2>${q.t==='qcm'?'<p class="muted small" style="margin:0">Coche toutes les bonnes réponses.</p>':''}${opts}
+  return `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px" data-brouillon="${esc(d.qid)}" data-b='${esc(JSON.stringify(B||{}))}'><h2>Ta proposition : quelle est la bonne réponse ?</h2>${q.t==='qcm'?'<p class="muted small" style="margin:0">Coche toutes les bonnes réponses.</p>':''}${opts}
     <label class="lblf" for="x-${esc(d.qid)}">Explication (facultatif)</label><textarea class="field" name="x" id="x-${esc(d.qid)}" rows="3" maxlength="600" placeholder="Ex. : Selon le cours de santé publique (p. 12), …"></textarea>
     ${ph.length ? `<p class="small" style="margin:10px 0 4px">Photo source (cours) :</p><label class="choice"><input type="radio" name="src" value="" checked><span>Aucune</span></label>${ph.map((s,i)=>`<label class="choice"><input type="radio" name="src" value="${esc(s.photo)}"><span>Photo de ${esc(s.prenom||'l’élève '+(i+1))}</span></label>`).join('')}` : ''}
     <label class="lblf" for="s-${esc(d.qid)}">Source (facultatif)</label><input class="field" name="srct" id="s-${esc(d.qid)}" maxlength="160" placeholder="Ex. : cours de pédiatrie, page 12" value="${esc((B&&B.srct)||'')}">
     <div class="row" style="margin-top:10px"><label class="btn" style="cursor:pointer">📷 ${mp && mp.u ? 'Photo ajoutée ✓' : mp && mp.envoi ? 'Envoi…' : 'Ma photo'}<input type="file" accept="image/*" capture="environment" data-maphoto="${esc(d.qid)}" style="display:none"></label><span class="small muted">Photo et vocal (🎙️ plus haut) : tout de suite ou plus tard.</span></div>
     <p class="small muted" style="margin:8px 0 0" data-bstat>${B && B.t ? '💾 Brouillon enregistré à '+esc(new Date(B.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})) : '💾 Le brouillon s’enregistre tout seul.'}</p>
-    <div class="fbar"><button class="btn" data-annul="1">Lâcher</button><button class="btn pri" data-prop="${esc(d.qid)}">Envoyer ma proposition</button></div></div>`;
+    <div class="fbar"><button class="btn" data-annul="1">Fermer</button><button class="btn pri" data-prop="${esc(d.qid)}">Envoyer ma proposition</button></div></div>`;
 }
 /* ---------- « Je prends » : la fiche est réservée 2 h ; « Lâcher » la rend aux autres ---------- */
 const depuis = t => { const m = Math.max(0, Math.round((Date.now() - Date.parse(t)) / 60e3)); return m < 60 ? m + ' min' : Math.floor(m/60) + ' h ' + String(m%60).padStart(2,'0'); };
@@ -375,6 +427,24 @@ async function prendre(qid){ const {data, error} = await rpc('fiche_prendre', {p
   OUV = qid; rendre(); const c = document.getElementById('f-'+qid); if(c) c.scrollIntoView({block:'start'}); }
 async function lacher(qid, discret){ const {error} = await rpc('fiche_lacher', {p_qid:qid}); const d = D.L.find(x=>x.qid===qid);
   if(!error && d && d.prise && d.prise.moi) d.prise = null; if(!discret) toast('Fiche rendue aux autres correcteurs.'); rendre(); }
+/* ---------- évaluer ensemble : 👍 / 👎, notes vocales de l'équipe, discussion sur le groupe WhatsApp ---------- */
+async function chargerEquipe(){ const Q = D.L.map(d=>d.qid).slice(0, 400); if(!Q.length) return;
+  const [v, n] = await Promise.all([rpc('votes_liste', {p_qids:Q}), rpc('notes_vocales_equipe', {p_qids:Q})]);
+  let ch = false;
+  if(!v.error && v.data && typeof v.data==='object' && !Array.isArray(v.data)){ VOTES = v.data; ch = true; }
+  if(!n.error && Array.isArray(n.data)){ VXE = {}; n.data.forEach(x=>{ (VXE[x.qid] = VXE[x.qid] || []).push(x); }); ch = true; }
+  if(ch) rendre(); }
+async function voter(qid, sig, v){ const V = ((VOTES[qid] = VOTES[qid] || {})[sig] = VOTES[qid][sig] || {p:0, n:0, moi:0}), nv = V.moi===v ? 0 : v;
+  const {data, error} = await rpc('avis_voter', {p_qid:qid, p_signature:sig, p_vote:nv});
+  if(error || !data || !data.ok) return toast(data && data.raison==='avis_d_abord' ? 'Donne d’abord ta propre réponse.' : reseau(error) ? '📶 Connexion trop faible : réessaie.' : 'Vote impossible pour l’instant.');
+  if(V.moi===1) V.p--; if(V.moi===-1) V.n--; V.moi = nv; if(nv===1) V.p++; if(nv===-1) V.n++; rendre(); }
+async function ecouterEquipe(a){ const n = Object.values(VXE).flat().find(x=>x.id===a.dataset.vxe); if(!n || a.src) return;
+  try{ const {data} = await SB.storage.from('notes-vocales-attente').createSignedUrl(n.chemin, 3600); if(data && data.signedUrl) a.src = data.signedUrl; }catch(e){} }
+function discuter(qid){ const d = D.L.find(x=>x.qid===qid), q = question(qid); if(!d) return;
+  const G = groupes(d), lien = location.href.split('#')[0].split('?')[0] + '#d=' + encodeURIComponent(qid);
+  const L = G.map(g=>{ const V = ((VOTES[qid]||{})[g.sig]) || {p:0, n:0}; return `• ${g.decision==='rejet' ? 'La question est juste' : repTxt(g.prop, q)} (${g.noms.join(', ')}) 👍 ${V.p} · 👎 ${V.n}`; }).join('\n');
+  const t = `🩺 Révision INFAS · on en discute ?\n📚 ${nomMat(q ? q.m : d.mat).toUpperCase()}\n❓ ${String(q ? q.q : '').replace(/\s+/g,' ').slice(0,160)}\n✓ Appli : ${q ? repActuelle(q) : '?'}\n\n👥 Propositions :\n${L || '—'}\n\n👉 ${lien}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(t), '_blank', 'noopener'); }
 /* ---------- partage WhatsApp : lien direct vers la fiche (ne montre rien sans compte correcteur) ---------- */
 function partager(qid){ const d = D.L.find(x=>x.qid===qid) || {qid, signalements:[]}, q = question(qid), s = (d.signalements||[])[0];
   const lien = location.href.split('#')[0].split('?')[0] + '#d=' + encodeURIComponent(qid);
