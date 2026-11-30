@@ -1267,16 +1267,16 @@ function instHTML(){
     <div class="muted">${fmt(X.icone||0)} l’ont ouverte depuis l’icône · ${fmt(X.navigateur||0)} seulement dans le navigateur · ${fmt(X.inconnus||0)} sans réponse (iPhone dans Safari)</div>
     <div class="muted">Élèves avec compte : ${fmt(ok)} installée · ${fmt(non)} dans le navigateur</div></div></div></div>`;
 }
-/* ---------- « En ce moment » : élèves présents dans l'appli (3 dernières minutes) ---------- */
+/* ---------- « En ce moment » : élèves présents dans l'appli (5 dernières minutes ; l'appli envoie un signal toutes les 4 min) ---------- */
 let PRES = null, PRES_T = 0, PRES_BUSY = false;
 let PRESD = null;
 async function loadPresence(){
   if(PRES_BUSY) return; PRES_BUSY = true;
   try{
     if(MODE==='supabase' && SB){
-      const {data,error} = await SB.rpc('presents', {p_minutes:3});
+      const {data,error} = await SB.rpc('presents', {p_minutes:5});
       PRES = error ? {err: /presents|function/i.test(error.message||'') ? 'sql' : 'reseau'} : data;
-      try{ const r = await SB.rpc('presents_detail', {p_minutes:3}); PRESD = r.error ? {err: /presents_detail|function|PGRST/i.test(String(r.error.message||'')) ? 'sql' : 'reseau'} : {L: Array.isArray(r.data) ? r.data : []}; }catch(e){ PRESD = {err:'reseau'}; }
+      try{ const r = await SB.rpc('presents_detail', {p_minutes:5}); PRESD = r.error ? {err: /presents_detail|function|PGRST/i.test(String(r.error.message||'')) ? 'sql' : 'reseau'} : {L: Array.isArray(r.data) ? r.data : []}; }catch(e){ PRESD = {err:'reseau'}; }
     } else {
       const P = DB.profiles.slice(0, 3), n = 4 + (Date.now()/6e4|0)%5;
       PRES = {demo:true, total:n+P.length, comptes:P.length, anonymes:n, aujourdhui:n*6+P.length,
