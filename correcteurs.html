@@ -97,6 +97,7 @@ a{color:var(--violet-ink)}
 /* 30/11/2026 : lecture agréable (Lora pour lire, Inter pour l'interface), matières en grand, vocal mis en avant, évaluation à plusieurs */
 .mgh{display:flex;align-items:center;gap:10px;margin:18px 2px 10px}.mgh .e{font-size:22px}.mgh b{font-family:var(--display);font-size:20px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--violet-ink);line-height:1.2}
 .mgh ~ .fiche .mat{display:none}
+.sgh{display:flex;align-items:baseline;gap:8px;margin:14px 2px 8px;padding:8px 12px;border-left:4px solid var(--violet);background:var(--soft);border-radius:0 12px 12px 0}.sgh .t{font-weight:800;font-size:15.5px;color:var(--ink);line-height:1.3}.sgh .n{margin-left:auto;flex:none;font-size:12px;font-weight:700;color:var(--violet-ink);white-space:nowrap}
 .mgh .n{margin-left:auto;flex:none;white-space:nowrap;background:var(--soft);color:var(--violet-ink);font-weight:700;font-size:12.5px;border-radius:99px;padding:4px 10px}
 .fiche .mat{font-family:var(--display);font-size:17px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--violet-ink)}
 .fiche .qtx{font-family:var(--lire);font-size:20px;line-height:1.5;font-weight:600;margin:10px 0 12px;white-space:pre-line;color:var(--ink)}
@@ -127,6 +128,36 @@ details.vxc .vxz{background:var(--card);color:var(--ink);padding:12px 14px;borde
 .votes{display:flex;gap:6px;margin-top:8px}.votes .btn{border-radius:99px;min-height:38px}.votes .on{background:var(--violet);border-color:var(--violet);color:#fff}
 .vxmini{display:flex;align-items:center;gap:8px;margin-top:8px;background:linear-gradient(90deg,#FFE4EE,#EFE6FF);border-radius:14px;padding:6px 10px;font-size:13px;font-weight:600;color:#9D174D}
 .vxmini audio{flex:1;height:32px;min-width:0}
+/* 30/11/2026 (2) : outils, matières en haut, explication bien visible, sujet complet, vocal à côté de la photo */
+.tools{display:flex;gap:8px;margin:4px 0 12px}.tools .btn{flex:1;min-height:48px;border-radius:14px;font-size:15px;font-weight:700}
+.lab0{font-size:13.5px;font-weight:600;color:var(--muted);margin:0 0 8px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mt{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border-radius:16px;padding:12px;box-shadow:var(--shadow);border:2px solid transparent;display:block}
+.mt.on{border-color:var(--violet);background:#F4F0FF}:root[data-theme="dark"] .mt.on{background:#2A2250}
+.mt .e{font-size:22px}.mt b{display:block;font-size:14.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--violet-ink);margin:4px 0;line-height:1.25}
+.mt .c{font-size:12px;color:var(--muted);font-weight:600}.mt .c span{display:block}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;margin:12px 0}.seg button{all:unset;cursor:pointer;flex:1;text-align:center;padding:10px;border-radius:10px;font-weight:700;font-size:14px;color:var(--muted)}.seg .on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+details.xpl{margin-top:12px}
+details.xpl>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 16px;border-radius:14px;background:linear-gradient(135deg,#0EA5A4,#2563EB);color:#fff;font-weight:700;font-size:15.5px;box-shadow:0 8px 20px -10px rgba(37,99,235,.7);cursor:pointer}
+details.xpl>summary::-webkit-details-marker{display:none}details.xpl>summary .chev{margin-left:auto;transition:transform .2s}
+details.xpl[open]>summary{border-radius:14px 14px 0 0}details.xpl[open]>summary .chev{transform:rotate(90deg)}
+details.xpl .expl{border-radius:0 0 14px 14px;background:#EEF6FF;border:2px solid #93C5FD;border-top:0}
+:root[data-theme="dark"] details.xpl .expl{background:#10233F;border-color:#1E40AF}
+.sujetb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;margin-top:10px;padding:12px 14px;border-radius:14px;border:2px dashed var(--violet);color:var(--violet-ink);font-weight:700;font-size:15px;background:var(--soft)}
+.sujetb small{margin-left:auto;font-weight:600;font-size:12.5px}.sujetb.off{border-style:solid;background:#F4F0FF}:root[data-theme="dark"] .sujetb.off{background:#2A2250}
+.media{display:grid;grid-template-columns:1fr 1.5fr;gap:8px;margin-top:12px;align-items:start}
+.mph{border:1.5px solid var(--line);background:var(--card);border-radius:16px;min-height:72px;font-weight:700;font-size:14.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.media details.vxc{margin-top:0}.media details.vxc[open]{grid-column:1/-1}.media details.vxc>summary{padding:10px 12px;min-height:52px}.media details.vxc>summary b{font-size:15.5px}
+.media details.vxc>summary .mic{width:44px;height:44px;font-size:20px}
+.ovl{position:fixed;inset:0;z-index:60;background:rgba(18,14,40,.55);display:flex;align-items:flex-end;justify-content:center}
+.ovl .sh{background:var(--paper);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:14px 14px 30px;box-shadow:0 -12px 40px rgba(0,0,0,.3)}
+.ovl .shh{position:sticky;top:-14px;background:var(--paper);display:flex;align-items:center;gap:8px;padding:6px 0 10px;z-index:2}.ovl .shh b{font-size:16px;flex:1}
+.sq{background:var(--card);border-radius:16px;padding:12px 14px;margin:0 0 10px;box-shadow:var(--shadow)}.sq.ici{outline:3px solid var(--violet)}
+.sq .n{font-size:12.5px;color:var(--muted);font-weight:700;display:flex;gap:8px;align-items:center}.sq .qq{font-family:var(--lire);font-size:16.5px;line-height:1.5;font-weight:600;margin:4px 0 8px;white-space:pre-line}
+.sq .opc{padding:8px 12px;margin-bottom:6px}.sq .opc .t{font-size:15.5px}
+.offp{font-size:12px;font-weight:700;color:#B42318;background:#FDECEC;border-radius:99px;padding:2px 8px}
+#outilf{position:fixed;inset:0;z-index:70;width:100%;height:100%;border:0;background:transparent;display:none}
+#outilx{position:fixed;top:10px;right:10px;z-index:71;display:none}
 </style>
 </head>
 <body>
@@ -283,12 +314,16 @@ function filtrer(L){ let R = L.filter(d=>(FILT.fil==='tous' || filDe(d).includes
   return FILT.tri==='ancien' ? R.slice().sort((a,b)=>String(a.premier||a.dernier||'').localeCompare(String(b.premier||b.dernier||''))) : R; }
 function filtresHTML(L){ const M = [...new Set(L.map(matDe))].sort((a,b)=>nomMat(a).localeCompare(nomMat(b)));
   return `<div class="chips">${[['tous','Toutes'],['IDE','IDE'],['SF','SF'],['AUX','Auxiliaires']].map(([k,t])=>`<button class="btn sm ${FILT.fil===k?'on':''}" data-fil="${k}">${t}</button>`).join('')}</div>
-    <div class="chips"><select class="field" id="fmat" style="width:auto;padding:6px 10px;font-size:14px;border-radius:99px"><option value="">Toutes les matières</option>${M.map(m=>`<option value="${esc(m)}" ${FILT.mat===m?'selected':''}>${esc(nomMat(m))}</option>`).join('')}</select>
-      <button class="btn sm ${FILT.tri==='ancien'?'on':''}" data-tri="1">${FILT.tri==='ancien'?'Plus anciennes d’abord':'Plus récentes d’abord'}</button></div>`; }
+    <div class="chips"><button class="btn sm ${FILT.tri==='ancien'?'on':''}" data-tri="1">${FILT.tri==='ancien'?'Plus anciennes d’abord':'Plus récentes d’abord'}</button></div>`; }
 /* questions classées par matière : grand titre en majuscules + nombre */
 const emoMat = m => { try{ return (W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).emo||""')) || '📚'; }catch(e){ return '📚'; } };
 function parMatiere(L, rendu, mot){ const G = {}; L.forEach(d=>{ const m = matDe(d); (G[m] = G[m] || []).push(d); });
-  return Object.keys(G).sort((a,b)=>nomMat(a).localeCompare(nomMat(b))).map(m=>`<div class="mgh"><span class="e">${esc(emoMat(m))}</span><b>${esc(nomMat(m))}</b><span class="n">${G[m].length} ${mot||'question'}${G[m].length>1?'s':''}</span></div>` + G[m].map(rendu).join('')).join(''); }
+  return Object.keys(G).sort((a,b)=>nomMat(a).localeCompare(nomMat(b))).map(m=>`<div class="mgh"><span class="e">${esc(emoMat(m))}</span><b>${esc(nomMat(m))}</b><span class="n">${G[m].length} ${mot||'question'}${G[m].length>1?'s':''}</span></div>` + parSujet(G[m], rendu, mot)).join(''); }
+/* dans chaque matière : une rubrique par sujet (ex. Correction nationale : ville · matière) */
+function parSujet(L, rendu, mot){ const S = new Map();
+  L.forEach(d=>{ const sj = sujetDe(d.qid), k = sj ? sj.t + '|' + sj.ids[0] : '?'; if(!S.has(k)) S.set(k, {sj, L:[]}); S.get(k).L.push(d); });
+  if(S.size===1 && S.has('?')) return L.map(rendu).join('');
+  return [...S.values()].sort((a,b)=>String(a.sj?a.sj.t:'~').localeCompare(String(b.sj?b.sj.t:'~'), 'fr', {numeric:true})).map(g=>`<div class="sgh"><span class="t">📄 ${esc(g.sj ? g.sj.t : 'Autres questions')}</span><span class="n">${g.L.length} ${mot||'question'}${g.L.length>1?'s':''}${g.sj?` · sur ${g.sj.ids.length}`:''}</span></div>` + g.L.map(rendu).join('')).join(''); }
 function contenu(){
   const vide = t => `<div class="card"><p class="muted" style="margin:0">${t}</p></div>`;
   if(RUB==='sujets'){
@@ -309,12 +344,12 @@ function contenu(){
   }
   if(RUB==='desactivees'){
     if(QETAT!=='ok') return vide('⏳ Chargement des questions de l’appli…');
-    const L = desactivees();
+    const L = desactivees().filter(id=>{ const d = {qid:id, mat:String(id).split('.')[0]}; return (FILT.fil==='tous' || filDe(d).includes(FILT.fil)) && (!FILT.mat || matDe(d)===FILT.mat); });
     return L.length ? `<div class="row" style="margin:0 0 10px"><button class="btn sm" id="offwa" style="background:#25d366;border-color:#25d366;color:#fff">💬 Partager la liste</button></div>` + parMatiere(L.slice(0, LIM).map(id=>pseudo(id)), carte, 'désactivée') + plus(L.length) : vide('✅ Aucune question désactivée pour l’instant.');
   }
   const ren = d => { const m = monAvis(d); return m && m.renvoye; };
   const af = filtrer(D.L.filter(d=>!monAvis(d) || ren(d))), fait = filtrer(D.L.filter(d=>monAvis(d) && !ren(d))), L = ONG==='afaire' ? af : fait;
-  return filtresHTML(D.L) + `<div class="tabs"><button class="btn sm ${ONG==='afaire'?'on':''}" data-ong="afaire">À vérifier · ${af.length}</button><button class="btn sm ${ONG==='fait'?'on':''}" data-ong="fait">Mes avis donnés · ${fait.length}</button></div>`
+  return `<div class="tabs"><button class="btn sm ${ONG==='afaire'?'on':''}" data-ong="afaire">À vérifier · ${af.length}</button><button class="btn sm ${ONG==='fait'?'on':''}" data-ong="fait">Mes avis donnés · ${fait.length}</button></div>`
     + (L.length ? parMatiere(L, carte) : vide(ONG==='afaire'?'🎉 Rien à vérifier pour l’instant. Merci !':'Aucun avis donné pour l’instant.'));
 }
 const plus = n => n > LIM ? `<button class="btn" id="plus" style="width:100%">Voir plus (${n-LIM} de plus)</button>` : '';
@@ -325,10 +360,14 @@ function rendre(){
     <div class="row" style="margin:4px 0 6px;align-items:flex-end"><h1 class="titre" style="flex:1">${R[1]} ${R[2]}</h1><button class="btn sm" id="maj" aria-label="Actualiser">↻</button>${ALERTE.dispo && ALERTE.perm!=='granted' ? `<button class="btn sm" id="alon">🔔 ${ALERTE.perm==='denied'?'Alertes bloquées':'Activer les alertes'}</button>` : ''}</div>
     <p class="muted small" style="margin:0 0 10px">${R[3]} Vérifie avec ton cours : ${D.pub==='admins' ? 'Daniel valide chaque proposition avant de la publier.' : D.req+' avis identiques publient la correction ; si les avis diffèrent, Daniel tranche.'} Toute l’équipe peut proposer une réponse pour la même question. <a href="#" id="voirmenu">☰ Autres rubriques</a></p>
     ${QETAT==='charge' ? '<p class="muted small">⏳ Chargement des questions de l’appli…</p>' : QETAT==='err' ? '<p class="msg bad">Impossible de charger l’appli des élèves : les questions s’afficheront avec le texte envoyé par les élèves.</p>' : ''}
-    ${contenu()}`);
+    ${['signales','desactivees'].includes(RUB) ? haut() : ''}${contenu()}`);
   document.querySelectorAll('[data-ong]').forEach(b=>b.onclick=()=>{ ONG = b.dataset.ong; OUV = null; rendre(); });
   document.querySelectorAll('[data-fil]').forEach(b=>b.onclick=()=>{ FILT.fil = b.dataset.fil; rendre(); });
   const fm = $('#fmat'); if(fm) fm.onchange = ()=>{ FILT.mat = fm.value; rendre(); };
+  document.querySelectorAll('[data-mat]').forEach(b=>b.onclick=()=>{ FILT.mat = FILT.mat===b.dataset.mat ? '' : b.dataset.mat; OUV = null; rendre(); });
+  document.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{ RUB = b.dataset.seg; OUV = null; ouvrirRubrique(); });
+  document.querySelectorAll('[data-outil]').forEach(b=>b.onclick=()=>outil(b.dataset.outil));
+  document.querySelectorAll('[data-sujet]').forEach(b=>b.onclick=()=>sujetComplet(b.dataset.sujet));
   const ft = document.querySelector('[data-tri]'); if(ft) ft.onclick = ()=>{ FILT.tri = FILT.tri==='ancien' ? 'recent' : 'ancien'; rendre(); };
   const fl = document.querySelector('[data-libres]'); if(fl) fl.onclick = ()=>{ FILT.libres = !FILT.libres; rendre(); };
   document.querySelectorAll('[data-prend]').forEach(b=>b.onclick=()=>prendre(b.dataset.prend));
@@ -392,13 +431,13 @@ function carte(d){
     <div class="row" style="margin-top:6px">${d.origine==='avis'?'<span class="pill">💬 proposée par l’équipe</span>':''}${d.eleves?`<span class="pill">⚑ ${d.eleves} élève${d.eleves>1?'s':''}</span>`:''}${d.suspect?`<span class="pill red">${Math.round(d.suspect.part*100)} % ont choisi ${esc(lettres(d.suspect.top))}</span>`:''}${G.length>1&&voir?'<span class="pill amber">avis différents</span>':''}${d.mise?'<span class="pill red">retirée de l’appli en attendant</span>':''}</div>
     <p class="qtx">${esc(String(texte).slice(0,1500))}</p>
     ${opts}
-    ${q && q.x ? `<details style="margin-top:10px"><summary>Explication de l’appli</summary><div class="expl" style="margin-top:8px">${esc(String(q.x).replace(/\[\/?(?:b|i|u|g|tg|p)\]/g,'').slice(0,1500))}</div></details>` : ''}
+    ${q && q.x ? `<details class="xpl"><summary>📖 Explication de l’appli <span class="chev">▸</span></summary><div class="expl">${esc(String(q.x).replace(/\[\/?(?:b|i|u|g|tg|p)\]/g,'').slice(0,1500))}</div></details>` : ''}
     ${T ? `<p class="small muted" style="margin:6px 0 0">📊 Réponses des élèves : ${Object.entries(choix).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<b>${esc(lettres(k))}</b> ${Math.round(n*100/T)} %`).join(' · ')} <span class="muted">(${T})</span></p>` : ''}
     ${d.signalements.length ? `<div class="lab">Ce que disent les élèves (${d.signalements.length})</div>${d.signalements.slice(0,6).map(s=>`<div class="bul"><div class="w">${esc(s.prenom||'Élève')} · ${quand(s.t)}</div><div class="m">${esc(s.message||'')}</div>${s.photo?`<div class="ph" data-photo="${esc(s.photo)}"><span class="muted small">📷 Chargement…</span></div>`:''}</div>`).join('')}${d.signalements.length>6?`<p class="small muted">+ ${d.signalements.length-6} autre${d.signalements.length>7?'s':''}</p>`:''}` : ''}
     ${m ? `<p class="msg small" style="margin:12px 0 0">Ton avis : ${m.decision==='rejet'?'👍 la question est juste':m.decision==='passe'?'⏭️ je ne sais pas':'✏️ '+esc(repTxt(m.prop, q))}. Tu peux le changer.</p>` : ''}
     ${m && m.renvoye && d.renvoi ? `<p class="msg small" style="background:#FCE7F3;color:#9D174D">↩️ Daniel te renvoie ta proposition${d.renvoi.c?' : « '+esc(d.renvoi.c)+' »':''}. Corrige-la puis renvoie-la.</p>` : ''}
     ${equipe}
-    ${q && (MOI && (MOI.correcteur || MOI.admin)) ? `<details class="vxc" data-vxq="${esc(d.qid)}"><summary><span><b>🎙️ Explique en vocal</b>2 minutes suffisent · les élèves adorent<span class="vxwave">${'<i style="height:14px"></i>'.repeat(14)}</span></span><span class="mic">🎙️</span></summary><div class="vxz"></div></details>` : ''}
+    ${q && W ? (()=>{ const sj = sujetDe(d.qid); return sj ? `<button class="sujetb ${q.off?'off':''}" data-sujet="${esc(d.qid)}">📄 Ouvrir le sujet complet <small>${esc(sj.t)} · ${sj.ids.length} question${sj.ids.length>1?'s':''}</small></button>` : ''; })() : ''}
     ${ouvert ? formulaire(d, q, ph)
       : `<div class="row" style="margin-top:14px"><button class="btn" style="min-height:50px" data-juste="${esc(d.qid)}">👍 Juste</button><button class="btn pri" style="flex:1;min-height:50px" data-faux="${esc(d.qid)}" ${q && !['qcm','vf'].includes(q.t)?'disabled title="Question ouverte : Daniel la corrige"':''}>✏️ Proposer</button><button class="btn wa" style="min-height:50px" data-wa="${esc(d.qid)}" aria-label="Partager sur WhatsApp">💬</button></div>
         <div class="row" style="margin-top:6px"><button class="btn sm" data-passe="${esc(d.qid)}">⏭️ Je ne sais pas</button></div>`}
@@ -413,7 +452,9 @@ function formulaire(d, q, ph){
     <label class="lblf" for="x-${esc(d.qid)}">Explication (facultatif)</label><textarea class="field" name="x" id="x-${esc(d.qid)}" rows="3" maxlength="600" placeholder="Ex. : Selon le cours de santé publique (p. 12), …"></textarea>
     ${ph.length ? `<p class="small" style="margin:10px 0 4px">Photo source (cours) :</p><label class="choice"><input type="radio" name="src" value="" checked><span>Aucune</span></label>${ph.map((s,i)=>`<label class="choice"><input type="radio" name="src" value="${esc(s.photo)}"><span>Photo de ${esc(s.prenom||'l’élève '+(i+1))}</span></label>`).join('')}` : ''}
     <label class="lblf" for="s-${esc(d.qid)}">Source (facultatif)</label><input class="field" name="srct" id="s-${esc(d.qid)}" maxlength="160" placeholder="Ex. : cours de pédiatrie, page 12" value="${esc((B&&B.srct)||'')}">
-    <div class="row" style="margin-top:10px"><label class="btn" style="cursor:pointer">📷 ${mp && mp.u ? 'Photo ajoutée ✓' : mp && mp.envoi ? 'Envoi…' : 'Ma photo'}<input type="file" accept="image/*" capture="environment" data-maphoto="${esc(d.qid)}" style="display:none"></label><span class="small muted">Photo et vocal (🎙️ plus haut) : tout de suite ou plus tard.</span></div>
+    <div class="media"><label class="mph">📷<span>${mp && mp.u ? 'Photo ajoutée ✓' : mp && mp.envoi ? 'Envoi…' : 'Photo'}</span><input type="file" accept="image/*" capture="environment" data-maphoto="${esc(d.qid)}" style="display:none"></label>
+      <details class="vxc" data-vxq="${esc(d.qid)}"><summary><span><b>🎙️ Explique en vocal</b><span class="vxwave">${'<i style="height:14px"></i>'.repeat(12)}</span></span><span class="mic">🎙️</span></summary><div class="vxz"></div></details></div>
+    <p class="small muted" style="margin:6px 0 0">Photo et vocal : tout de suite ou plus tard.</p>
     <p class="small muted" style="margin:8px 0 0" data-bstat>${B && B.t ? '💾 Brouillon enregistré à '+esc(new Date(B.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})) : '💾 Le brouillon s’enregistre tout seul.'}</p>
     <div class="fbar"><button class="btn" data-annul="1">Fermer</button><button class="btn pri" data-prop="${esc(d.qid)}">Envoyer ma proposition</button></div></div>`;
 }
@@ -445,6 +486,47 @@ function discuter(qid){ const d = D.L.find(x=>x.qid===qid), q = question(qid); i
   const L = G.map(g=>{ const V = ((VOTES[qid]||{})[g.sig]) || {p:0, n:0}; return `• ${g.decision==='rejet' ? 'La question est juste' : repTxt(g.prop, q)} (${g.noms.join(', ')}) 👍 ${V.p} · 👎 ${V.n}`; }).join('\n');
   const t = `🩺 Révision INFAS · on en discute ?\n📚 ${nomMat(q ? q.m : d.mat).toUpperCase()}\n❓ ${String(q ? q.q : '').replace(/\s+/g,' ').slice(0,160)}\n✓ Appli : ${q ? repActuelle(q) : '?'}\n\n👥 Propositions :\n${L || '—'}\n\n👉 ${lien}`;
   window.open('https://wa.me/?text='+encodeURIComponent(t), '_blank', 'noopener'); }
+/* ---------- en haut : calculatrice, Lund-Browder, choix de la matière, signalées / désactivées ---------- */
+function haut(){
+  const off = QETAT==='ok' ? desactivees() : [], C = {};
+  const add = (m, k) => { (C[m] = C[m] || {s:0, o:0})[k]++; };
+  D.L.filter(d=>FILT.fil==='tous' || filDe(d).includes(FILT.fil)).forEach(d=>add(matDe(d), 's'));
+  off.forEach(id=>{ const d = {qid:id, mat:String(id).split('.')[0]}; if(FILT.fil==='tous' || filDe(d).includes(FILT.fil)) add(matDe(d), 'o'); });
+  const M = Object.keys(C).sort((a,b)=>nomMat(a).localeCompare(nomMat(b)));
+  const nS = FILT.mat ? (C[FILT.mat]||{s:0}).s : D.L.length, nO = FILT.mat ? (C[FILT.mat]||{o:0}).o : off.length;
+  return `<div class="tools"><button class="btn" data-outil="calc">🧮 Calculatrice</button><button class="btn" data-outil="lund">🔥 Lund-Browder</button></div>
+    ${filtresHTML(D.L)}
+    ${M.length ? `<p class="lab0">Choisis une matière${FILT.mat?' · <a href="#" data-mat="'+esc(FILT.mat)+'">toutes</a>':''}</p><div class="mgrid">${M.map(m=>`<button class="mt ${FILT.mat===m?'on':''}" data-mat="${esc(m)}"><span class="e">${esc(emoMat(m))}</span><b>${esc(nomMat(m))}</b><span class="c"><span>⚑ ${C[m].s} signalée${C[m].s>1?'s':''}</span><span>🙈 ${C[m].o} désactivée${C[m].o>1?'s':''}</span></span></button>`).join('')}</div>` : ''}
+    <div class="seg"><button class="${RUB==='signales'?'on':''}" data-seg="signales">⚑ Signalées · ${nS}</button><button class="${RUB==='desactivees'?'on':''}" data-seg="desactivees">🙈 Désactivées · ${QETAT==='ok'?nO:'…'}</button></div>`; }
+/* ---------- calculatrice et table de Lund-Browder : les outils de l'appli des élèves, ouverts par-dessus la page ---------- */
+let OUTIL = null;
+function outil(k){ if(QETAT!=='ok') return toast('⏳ L’appli se charge : réessaie dans un instant.');
+  let f = $('#outilf'), x = $('#outilx');
+  if(!f){ f = document.createElement('iframe'); f.id = 'outilf'; f.title = 'Outils'; f.src = SITE + (SITE.includes('?')?'&':'?') + 'lecture=1&outils=1'; document.body.appendChild(f);
+    x = document.createElement('button'); x.id = 'outilx'; x.className = 'btn'; x.textContent = '✕ Fermer'; x.onclick = fermerOutil; document.body.appendChild(x); }
+  const go = ()=>{ let w = null; try{ w = f.contentWindow; if(!w || !w.PORTAIL_READY) return setTimeout(go, 400); }catch(e){ return toast('Outil indisponible.'); }
+    try{ const d = w.document; if(!d.getElementById('riOutilsSt')){ const st = d.createElement('style'); st.id = 'riOutilsSt';
+        st.textContent = 'html,body{background:transparent!important}body>*:not(#calc-ov):not(.lb-ov):not(.lb-wrap):not([class*="lb-"]){visibility:hidden!important}.calc-fab,.lb-fab{display:none!important}'; d.head.appendChild(st); }
+      if(k==='calc'){ w.__calcOuvrir(); } else { w.lundBrowder.ouvrir(); }
+      f.style.display = 'block'; x.style.display = 'inline-flex'; OUTIL = setInterval(()=>{ try{ const c = d.getElementById('calc-ov'), l = d.querySelector('.lb-ov');
+        const vu = e => e && !e.classList.contains('hidden') && e.getClientRects().length; if(!vu(c) && !vu(l)) fermerOutil(); }catch(e){} }, 500); }
+    catch(e){ toast('Outil indisponible : '+(e.message||e)); } };
+  go(); }
+function fermerOutil(){ clearInterval(OUTIL); const f = $('#outilf'), x = $('#outilx'); if(f){ f.style.display = 'none'; try{ f.contentWindow.closeCalculator && f.contentWindow.closeCalculator(); f.contentWindow.lundBrowder && f.contentWindow.lundBrowder.fermer(); }catch(e){} } if(x) x.style.display = 'none'; }
+/* ---------- sujet complet d'une question (même désactivée) : toutes ses questions, en lecture ---------- */
+const SJC = {};
+function sujetDe(qid){ if(!W) return null; if(SJC[qid]) return SJC[qid]; try{ return SJC[qid] = W.eval(`(()=>{const q=QI[${JSON.stringify(qid)}];if(!q)return null;let L=[];try{L=sujets(q.m)||[]}catch(e){}
+    let k=L.findIndex(x=>Array.isArray(x)&&x.includes(q.id));if(k>=0){let t='';try{t=sujTitre(q.m,k)}catch(e){}return{t:String(t||'Sujet'),ids:L[k].slice()}}
+    const ids=Object.keys(QI).filter(i=>QI[i].m===q.m&&QI[i].c===q.c);const m=MAT.find(x=>x.id===q.m)||{};return{t:String(((m.ch||[])[q.c])||m.title||'Sujet'),ids}})()`); }catch(e){ return null; } }
+function sujetComplet(qid){ const sj = sujetDe(qid); if(!sj) return toast('Sujet introuvable dans l’appli.');
+  const op = (q, i, bon) => `<div class="opc ${bon.includes(i)?'app':''}"><span class="l">${QL[i]}</span><span class="t">${esc(q.t==='vf'?(i?'Faux':'Vrai'):q.o[i])}${bon.includes(i)?'<small>✓ Réponse de l’appli</small>':''}</span></div>`;
+  const H = sj.ids.map((id, n)=>{ const q = question(id); if(!q) return ''; const bon = q.t==='vf' ? [q.v?0:1] : (Array.isArray(q.am)&&q.am.length ? q.am : [q.a]);
+    const O = q.t==='qcm' ? (q.o||[]).map((o,i)=>op(q,i,bon)).join('') : q.t==='vf' ? [0,1].map(i=>op(q,i,bon)).join('') : `<p class="small">Réponse : <b>${esc(repActuelle(q))}</b></p>`;
+    return `<div class="sq ${id===qid?'ici':''}" ${id===qid?'id="sqici"':''}><div class="n">Question ${n+1}${q.off?'<span class="offp">🙈 désactivée</span>':''}${id===qid?'<span class="offp" style="background:var(--soft);color:var(--violet-ink)">← celle-ci</span>':''}</div>${q.s && (n===0 || (question(sj.ids[n-1])||{}).s!==q.s) ? `<div class="expl" style="margin:6px 0 8px;font-size:14.5px">${esc(String(q.s).slice(0,1500))}</div>` : ''}<div class="qq">${esc(String(q.q||'').slice(0,1200))}</div>${O}</div>`; }).join('');
+  const o = document.createElement('div'); o.className = 'ovl'; o.id = 'sujov';
+  o.innerHTML = `<div class="sh" role="dialog" aria-label="Sujet complet"><div class="shh"><b>📄 ${esc(sj.t)} · ${sj.ids.length} question${sj.ids.length>1?'s':''}</b><button class="btn sm" id="sujx">✕ Fermer</button></div>${H}</div>`;
+  document.body.appendChild(o); o.onclick = e=>{ if(e.target===o) o.remove(); }; o.querySelector('#sujx').onclick = ()=>o.remove();
+  const ici = o.querySelector('#sqici'); if(ici) setTimeout(()=>ici.scrollIntoView({block:'center'}), 60); }
 /* ---------- partage WhatsApp : lien direct vers la fiche (ne montre rien sans compte correcteur) ---------- */
 function partager(qid){ const d = D.L.find(x=>x.qid===qid) || {qid, signalements:[]}, q = question(qid), s = (d.signalements||[])[0];
   const lien = location.href.split('#')[0].split('?')[0] + '#d=' + encodeURIComponent(qid);
