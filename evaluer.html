@@ -35,6 +35,12 @@ textarea.field{min-height:110px;resize:vertical}
 .choix{display:block;padding:12px 14px;border:2px solid var(--line);border-radius:14px;margin:8px 0;cursor:pointer;font-weight:600}
 .choix input{margin-right:8px;transform:scale(1.25)}
 .choix.on{border-color:var(--violet);background:var(--soft)}
+.coch{display:grid;gap:8px}.co{display:flex;gap:10px;align-items:center;padding:12px;border:2px solid var(--line);border-radius:14px;cursor:pointer;min-height:52px}
+.co input{position:absolute;opacity:0;pointer-events:none}.co .l{width:32px;height:32px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:800;flex:none}
+.co .t{flex:1}.co .ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;color:transparent;font-weight:900;flex:none}
+.co.on{border-color:var(--violet);background:var(--soft)}.co.on .l{background:var(--violet);color:#fff}.co.on .ck{background:var(--violet);border-color:var(--violet);color:#fff}
+.co:focus-within{outline:3px solid color-mix(in srgb,var(--violet) 45%,transparent)}
+.verd{margin:10px 0 2px;padding:10px 12px;border-radius:12px;font-weight:600;background:var(--soft)}.verd.ok{background:color-mix(in srgb,var(--green) 12%,transparent)}.verd.ko{background:color-mix(in srgb,var(--amber) 16%,transparent)}
 .lettres{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .lettres label{display:flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font-weight:700}
 .lettres label.on{border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,transparent)}
@@ -92,14 +98,14 @@ function vue(q, deja){
   <div class="card" id="f">
     <h2>Ton avis</h2>
     ${deja?`<p class="muted small" style="margin:0 0 6px">${deja} avis déjà donné${deja>1?'s':''} sur ce lien.</p>`:''}
-    <label class="choix" data-v="juste"><input type="radio" name="v" value="juste">✅ La réponse actuelle est juste</label>
+    ${q.t==='qcm'||q.t==='vf'?`<span class="lab" style="margin-top:0">${q.t==='qcm'?'Coche la ou les bonnes réponses':'Touche la bonne réponse'}</span>
+      <div class="coch">${(q.t==='qcm'?(q.o||[]):['Vrai','Faux']).map((o,i)=>`<label class="co"><input type="${q.t==='qcm'?'checkbox':'radio'}" name="co" value="${i}"><span class="l">${q.t==='qcm'?L[i]:(i?'F':'V')}</span><span class="t">${esc(o)}</span><span class="ck">✓</span></label>`).join('')}</div>
+      <div class="verd" id="verd" hidden></div>
+      <label class="choix" data-v="doute"><input type="checkbox" id="doute">🤔 Je ne suis pas sûr(e)</label>`
+    :`<label class="choix" data-v="juste"><input type="radio" name="v" value="juste">✅ La réponse actuelle est juste</label>
     <label class="choix" data-v="faux"><input type="radio" name="v" value="faux">❌ Elle est fausse : je propose la bonne réponse</label>
-    <div id="bonne" style="display:none;margin:0 0 6px 6px">
-      ${q.t==='qcm'?`<span class="lab">Bonne réponse ${multi?'(une ou plusieurs)':''}</span><div class="lettres">${(q.o||[]).map((o,i)=>`<label data-i="${i}"><input type="${multi?'checkbox':'checkbox'}" value="${i}">${L[i]}</label>`).join('')}</div>`
-        :q.t==='vf'?`<span class="lab">Bonne réponse</span><div class="lettres"><label data-vf="1"><input type="radio" name="vf" value="1">Vrai</label><label data-vf="0"><input type="radio" name="vf" value="0">Faux</label></div>`
-        :`<span class="lab">Bonne réponse</span><textarea class="field" id="rr" maxlength="1500" placeholder="Écris la bonne réponse"></textarea>`}
-    </div>
-    <label class="choix" data-v="doute"><input type="radio" name="v" value="doute">🤔 Je ne suis pas sûr(e)</label>
+    <div id="bonne" style="display:none;margin:0 0 6px 6px"><span class="lab">Bonne réponse</span><textarea class="field" id="rr" maxlength="1500" placeholder="Écris la bonne réponse"></textarea></div>
+    <label class="choix" data-v="doute"><input type="radio" name="v" value="doute">🤔 Je ne suis pas sûr(e)</label>`}
     <span class="lab">Explication</span><textarea class="field" id="x" maxlength="4000" placeholder="Pourquoi ? (notion du cours, référence…)"></textarea>
     <span class="lab">Photos, images ou note vocale (facultatif)</span>
     <p class="muted small" style="margin:0">Une photo du cours, un schéma, ou une note vocale qui explique simplement.</p>
@@ -110,8 +116,18 @@ function vue(q, deja){
     <div class="err" id="e"></div>
     <button class="btn" id="go">Envoyer mon avis</button>
   </div>`;
-  const marque = ()=>{ document.querySelectorAll('.choix').forEach(c=>c.classList.toggle('on', c.querySelector('input').checked)); document.getElementById('bonne').style.display = document.querySelector('input[name=v][value=faux]').checked ? '' : 'none';
-    document.querySelectorAll('.lettres label').forEach(l=>l.classList.toggle('on', l.querySelector('input').checked)); };
+  /* le correcteur coche lui-même sa réponse ; « juste » ou « fausse » se déduit de ce qu'il coche */
+  const ACT = q.t==='vf' ? [q.v?0:1] : A.filter(i=>i!=null&&i>=0);
+  const coches = ()=>[...document.querySelectorAll('.coch input:checked')].map(x=>+x.value).sort((a,b)=>a-b);
+  const lettre = i=>q.t==='vf' ? (i?'Faux':'Vrai') : L[i];
+  window.__evalVerdict = ()=>{ const d = document.getElementById('doute'); if(d && d.checked) return 'doute'; const S = coches(); if(!S.length) return null;
+    return S.join()===[...ACT].sort((a,b)=>a-b).join() ? 'juste' : 'faux'; };
+  const marque = ()=>{ document.querySelectorAll('.choix').forEach(c=>c.classList.toggle('on', c.querySelector('input').checked));
+    const b = document.getElementById('bonne'); if(b) b.style.display = (document.querySelector('input[name=v][value=faux]')||{}).checked ? '' : 'none';
+    document.querySelectorAll('.coch .co').forEach(l=>l.classList.toggle('on', l.querySelector('input').checked));
+    const vd = document.getElementById('verd'); if(!vd) return; const S = coches(), v = window.__evalVerdict();
+    vd.hidden = !S.length; vd.className = 'verd ' + (v==='juste'?'ok':v==='faux'?'ko':'');
+    vd.innerHTML = S.length ? `Ta réponse : <b>${S.map(lettre).join(', ')}</b> · ${v==='juste'?'✅ identique à la réponse actuelle':v==='faux'?'❌ différente de la réponse actuelle (<b>'+ACT.map(lettre).join(', ')+'</b>) : ta proposition sera envoyée':'🤔 tu n’es pas sûr(e)'}` : ''; };
   M.querySelectorAll('input').forEach(i=>i.addEventListener('change', marque));
   /* ---- pièces jointes : 8 images (réduites à 1600 px) et 2 notes vocales (3 min) au plus ---- */
   const PJ = [];
@@ -155,12 +171,12 @@ function vue(q, deja){
   window.__evalPJ = PJ;
   document.getElementById('go').onclick = async ()=>{
     const e = document.getElementById('e'); e.textContent = '';
-    const v = (document.querySelector('input[name=v]:checked')||{}).value;
-    if(!v){ e.textContent = 'Choisis une des trois réponses.'; return; }
+    const v = (q.t==='qcm'||q.t==='vf') ? window.__evalVerdict() : (document.querySelector('input[name=v]:checked')||{}).value;
+    if(!v){ e.textContent = (q.t==='qcm'||q.t==='vf') ? 'Coche ta réponse, ou « Je ne suis pas sûr(e) ».' : 'Choisis une des trois réponses.'; return; }
     let rep = null;
     if(v==='faux'){
-      if(q.t==='qcm'){ const S = [...document.querySelectorAll('.lettres input:checked')].map(x=>+x.value).sort((a,b)=>a-b); if(!S.length){ e.textContent = 'Coche la ou les bonnes lettres.'; return; } rep = S.length>1 ? {am:S} : {a:S[0]}; }
-      else if(q.t==='vf'){ const c = document.querySelector('input[name=vf]:checked'); if(!c){ e.textContent = 'Choisis Vrai ou Faux.'; return; } rep = {v: c.value==='1' ? 1 : 0}; }
+      if(q.t==='qcm'){ const S = coches(); rep = S.length>1 ? {am:S} : {a:S[0]}; }
+      else if(q.t==='vf'){ rep = {v: coches()[0]===0 ? 1 : 0}; }
       else { const t = document.getElementById('rr').value.trim(); if(!t){ e.textContent = 'Écris la bonne réponse.'; return; } rep = {r:t}; }
     }
     const x = document.getElementById('x').value.trim();

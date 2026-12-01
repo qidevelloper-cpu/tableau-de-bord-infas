@@ -3211,6 +3211,10 @@ function qxSujEditer(mid, k, focus){
     <p class="muted" style="margin:0 0 10px;font-size:13px">${esc(matName(mid))} · ${Q.length} questions · seules les parties modifiées sont publiées. Cochez ou décochez les <b>bonnes réponses</b> directement (plusieurs possibles en QCM) ; Vrai / Faux pour les QCD.</p>
     <label class="lbl" for="sjt">Titre du sujet</label><input class="field" id="sjt" maxlength="160" value="${esc(titre0)}">
     <label class="row" style="gap:8px;margin-top:10px;cursor:pointer;padding:10px 12px;border-radius:12px;background:var(--soft,#f4f2fb)"><input type="checkbox" id="sjns" ${sujDrapeaux(S0.first).nosig?'checked':''} style="width:18px;height:18px"><span>🚫 <b>Désactiver « Signaler une erreur »</b> pour tout ce sujet (${Q.length} questions : les élèves ne verront plus le bouton) <span class="cnote">· enregistré tout de suite</span></span></label>
+    <div class="sjsearch" style="position:sticky;top:-1px;z-index:3;background:var(--card,#fff);padding:10px 0 8px;margin-top:10px;border-bottom:1px solid var(--line)"><div class="row" style="gap:6px;align-items:center">
+      <input class="field" id="sjr" type="search" autocomplete="off" style="flex:1;min-width:0;font-size:15px" placeholder="🔍 Rechercher une question : un mot, ou son n° (ex. 12)" title="Cherche dans l’énoncé, la situation, les propositions et l’explication" aria-label="Rechercher une question dans le sujet">
+      <button type="button" class="btn sm" id="sjrp" aria-label="Question trouvée précédente" disabled>↑</button><button type="button" class="btn sm" id="sjrs" aria-label="Question trouvée suivante" disabled>↓</button></div>
+      <div class="cnote" id="sjrn" style="margin-top:4px;min-height:1.2em"></div></div>
     ${focus?`<div class="cnote" style="margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#fff7ed;border:1.5px solid #f59e0b">🚩 La question signalée est encadrée en orange (question ${Q.findIndex(q=>q.id===focus)+1}).</div>`:''}
     ${Q.map((q,i)=>`<div class="card" id="sjcard${i}" style="margin:12px 0 0;padding:12px;border:${q.id===focus?'2.5px solid #f59e0b;background:#fffbeb':'1.5px solid var(--line)'}"><div class="row" style="gap:8px;align-items:center"><b>Question ${i+1}</b><span class="pill">${q.t==='vf'?'QCD':q.t==='open'?'Ouverte':'QCM'}</span><span class="muted" style="font-size:12px;flex:1">${esc(q.id)}${q.__corr?' · corrigée':''}</span><label class="cnote" style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="sjoff${i}" ${q.off?'checked':''}> 🙈 Désactivée</label><button type="button" class="btn sm" data-sjrep="${esc(q.id)}" title="Images, photo source, détails">✏️ Détail…</button></div>
       ${q.s?`<label class="lbl" for="sjs${i}">Situation clinique</label><textarea class="field" id="sjs${i}" rows="2">${esc(q.s)}</textarea>`:''}
@@ -3227,6 +3231,20 @@ function qxSujEditer(mid, k, focus){
   const fermer = ()=>{ $('#modal').style.width = ''; closeModal(); };
   $('#mx').onclick = $('#mno').onclick = fermer;
   if(focus){ const fi = Q.findIndex(q=>q.id===focus), el = fi>=0 && document.getElementById('sjcard'+fi); if(el) setTimeout(()=>el.scrollIntoView({block:'center'}), 80); }
+  /* 🔍 recherche dans le sujet : n° de question, ou mots (énoncé, situation, propositions, explication, tels qu'ils sont écrits maintenant) ; les autres questions sont masquées, rien n'est perdu */
+  { const sr = $('#sjr'), nb = $('#sjrn'), pr = $('#sjrp'), su = $('#sjrs'); let T = [], cur = -1;
+    const norm = t => String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/<[^>]+>/g, ' ');
+    const texte = i => [$('#sjq'+i), $('#sjs'+i), $('#sjx'+i), ...document.querySelectorAll('#sjcard'+i+' .sjopt input.field')].map(e=>e ? e.value : '').join(' ');
+    const marque = ()=>{ Q.forEach((q,i)=>{ const c = document.getElementById('sjcard'+i); if(c) c.style.outline = T[cur]===i ? '3px solid #6C3BF5' : ''; });
+      pr.disabled = su.disabled = T.length < 2; const c = document.getElementById('sjcard'+T[cur]); if(c){ c.style.scrollMarginTop = (sr.closest('.sjsearch').offsetHeight + 12) + 'px'; } if(c) c.scrollIntoView({block:'start', behavior:'smooth'}); };
+    const cherche = ()=>{ const v = sr.value.trim(), n = /^#?\d+$/.test(v) ? +v.replace('#','') : 0, mots = norm(v).split(/\s+/).filter(Boolean);
+      T = !v ? [] : Q.map((q,i)=>i).filter(i=> n ? i+1===n : mots.every(m=>norm(texte(i)).includes(m)));
+      Q.forEach((q,i)=>{ const c = document.getElementById('sjcard'+i); if(c) c.style.display = !v || T.includes(i) ? '' : 'none'; });
+      nb.textContent = !v ? '' : T.length ? `${T.length} question${T.length>1?'s':''} trouvée${T.length>1?'s':''} sur ${Q.length} : n° ${T.slice(0,12).map(i=>i+1).join(', ')}${T.length>12?'…':''} · les autres sont masquées (effacez la recherche pour tout revoir)` : `Aucune question trouvée sur ${Q.length}.`;
+      cur = T.length ? 0 : -1; marque(); };
+    let tm = null; sr.oninput = ()=>{ clearTimeout(tm); tm = setTimeout(cherche, 180); };
+    sr.onkeydown = e=>{ if(e.key==='Enter'){ e.preventDefault(); if(T.length){ cur = (cur+1) % T.length; marque(); } } };
+    su.onclick = ()=>{ if(T.length){ cur = (cur+1) % T.length; marque(); } }; pr.onclick = ()=>{ if(T.length){ cur = (cur-1+T.length) % T.length; marque(); } }; }
   document.querySelectorAll('[data-sjrep]').forEach(b=>b.onclick=()=>{ fermer(); qxEditer(b.dataset.sjrep); });
   { const ns = $('#sjns'); if(ns) ns.onchange = async ()=>{ const on = ns.checked; ns.disabled = true; const ok = await sujNosig(S0.first, on); ns.disabled = false; if(!ok) ns.checked = !on; }; }
   $('#mok').onclick = async ()=>{
