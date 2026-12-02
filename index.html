@@ -592,7 +592,8 @@ function keyProblem(key){
   if(parts.length===3){ try{ const pl = JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/'))); if(pl.role==='service_role') return 'Cette clé est la clé service_role (secrète) : utilisez la clé anon.'; }catch(e){} }
   return '';
 }
-async function sbClient(cfg){ await loadSupabaseLib(); return window.supabase.createClient(cfg.url.trim().replace(/\/+$/,''), cfg.key.trim()); }
+/* connexion propre au tableau de bord : la page des correcteurs (même adresse) garde la sienne, l'une ne remplace plus l'autre */
+async function sbClient(cfg){ await loadSupabaseLib(); return window.supabase.createClient(cfg.url.trim().replace(/\/+$/,''), cfg.key.trim(), {auth:{storageKey:'ri-tableau-de-bord-admin'}}); }
 function frErr(e){
   const m = (e && (e.message||e.error_description||e.msg)) || String(e);
   if(/Invalid login credentials/i.test(m)) return 'E-mail ou mot de passe incorrect.';
@@ -4348,8 +4349,7 @@ async function enterSupabase(){
     SB_EMAIL = session.user.email || '';
     const {data:isAdm, error} = await SB.rpc('is_admin');
     if(error) throw error;
-    if(!isAdm) return showProblem('Compte non administrateur', `Le compte ${esc(SB_EMAIL)} est connecté, mais il n’a pas le rôle admin. Lancez ce bloc dans l’éditeur SQL de Supabase, puis réessayez :`,
-      `insert into public.profiles (auth_id, prenom, nom, role)\nselect id, 'Daniel', 'Noufe', 'admin' from auth.users where email = '${SB_EMAIL}'\non conflict (auth_id) do update set role = 'admin', statut = 'actif';`);
+    if(!isAdm) return showProblem('Accès réservé', `Le compte ${esc(SB_EMAIL)} n’a pas accès au tableau de bord. Déconnectez-vous puis connectez-vous avec le compte administrateur.`);
     DB = await SupabaseSource.load();
     MODE = 'supabase'; source = SupabaseSource; setSync('ok'); await loadReal();
     document.body.classList.remove('locked'); $('#sync').style.display='';
