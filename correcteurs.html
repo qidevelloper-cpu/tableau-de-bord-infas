@@ -172,6 +172,13 @@ details.xpl .expl{border-radius:0 0 14px 14px;background:#EEF6FF;border:2px soli
 .wag{width:100%;min-height:50px;background:#25D366!important;border-color:#25D366!important;color:#fff!important;font-weight:800}
 .prof{display:grid;gap:10px;margin:14px 0}.prof button{display:flex;gap:12px;align-items:center;text-align:left;padding:16px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.prof button.on{border-color:var(--violet);background:var(--soft)}.prof .e{font-size:34px}.prof b{font-size:17px;display:block}.prof small{color:var(--muted)}
 .dmd{position:fixed;inset:0;background:rgba(20,16,40,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}.dmd .sh{background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:88vh;overflow:auto}
+.cxn{display:grid;gap:8px}.cxb{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;cursor:pointer;text-align:left;min-height:56px}
+.cxb .av{width:34px;height:34px;border-radius:50%;background:var(--violet);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}.cxb .ok{margin-left:auto;visibility:hidden;color:var(--violet);font-weight:800}
+.cxb.on{border-color:var(--violet);background:var(--soft)}.cxb.on .ok{visibility:visible}
+.pts{display:flex;gap:14px;justify-content:center;margin:0 0 12px}.pt{width:18px;height:18px;border-radius:50%;background:var(--line)}.pt.on{background:var(--violet)}
+.pts.non{animation:non .35s}@keyframes non{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px;margin:0 auto}.tch{height:58px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 24px var(--display);cursor:pointer}.tch:active{background:var(--soft)}
+.lien{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;padding:8px}
 </style>
 </head>
 <body>
@@ -217,11 +224,39 @@ function erreur(e, apres){ const net = reseau(e);
   vue(`<div class="card"><p class="msg bad">${net ? '📶 Connexion internet trop faible ou coupée : la page n’a pas pu joindre le serveur.' : esc(e && e.message || e)}</p>
     ${net ? '<p class="muted small">Vérifie ta connexion (données mobiles ou Wi-Fi), puis touche « Réessayer ».</p>' : ''}<button class="btn pri" id="reessai">Réessayer</button></div>`);
   $('#reessai').onclick = apres || (()=>location.reload()); }
-function connexion(err){
+/* 02/12/2026 : connexion par le nom + un code à 4 chiffres (supabase/correcteurs/8_connexion_code.sql) ; l'e-mail reste possible */
+async function connexion(err, email){
   $('#out').hidden = true; $('#qui').textContent = '';
+  if(!email && !err){ let N = null; try{ const {data, error} = await SB.rpc('correcteurs_noms'); if(!error && Array.isArray(data)) N = data; }catch(e){}
+    if(N && N.length) return connexionCode(N); }
+  connexionEmail(err); }
+function connexionCode(N){ let k = null, code = '';
+  const pts = () => [0,1,2,3].map(i=>`<span class="pt ${i<code.length?'on':''}"></span>`).join('');
+  vue(`<div class="card cx"><h2 style="text-align:center;margin:4px 0 2px">Qui es-tu ? 👋</h2><p class="muted small" style="text-align:center;margin:0 0 12px">Touche ton nom.</p>
+    <div class="cxn">${N.map(x=>`<button class="cxb" data-k="${esc(x.k)}"><span class="av">${esc((x.nom||'?').trim().charAt(0).toUpperCase())}</span><b>${esc(x.nom)}</b><span class="ok">✓</span></button>`).join('')}</div>
+    <div id="cxc" hidden><p style="text-align:center;font-weight:700;margin:14px 0 6px">Ton code</p><div class="pts" id="pts">${pts()}</div>
+      <div class="pav">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map(t=>t ? `<button class="tch" data-t="${t}" aria-label="${t==='⌫'?'Effacer':t}">${t}</button>` : '<span></span>').join('')}</div>
+      <div id="cxm"></div><p class="muted small" style="text-align:center;margin:10px 0 0">Une seule fois : ensuite ce téléphone se souvient de toi.<br>Code oublié ? Demande-le à l’administrateur.</p></div>
+    <p style="text-align:center;margin:18px 0 0"><button class="lien" id="cxe">Se connecter avec un e-mail</button></p></div>`);
+  const maj = () => { $('#pts').innerHTML = pts(); };
+  document.querySelectorAll('.cxb').forEach(b=>b.onclick=()=>{ k = b.dataset.k; code = ''; document.querySelectorAll('.cxb').forEach(x=>x.classList.toggle('on', x===b)); $('#cxc').hidden = false; $('#cxm').innerHTML = ''; maj(); setTimeout(()=>$('#cxc').scrollIntoView({behavior:'smooth', block:'nearest'}), 50); });
+  $('#cxe').onclick = () => connexionEmail();
+  let enCours = false;
+  document.querySelectorAll('.tch').forEach(b=>b.onclick=async ()=>{ if(enCours || !k) return; const t = b.dataset.t;
+    if(t==='⌫'){ code = code.slice(0, -1); maj(); return; } if(code.length>=4) return; code += t; maj(); if(code.length<4) return;
+    enCours = true; $('#cxm').innerHTML = '<p class="msg" style="text-align:center">Connexion…</p>';
+    let r = null, er = null; try{ const x = await SB.rpc('connexion_code', {p_k:k, p_code:code}); r = x.data; er = x.error; }catch(e){ er = e; }
+    if(er || !r){ enCours = false; code = ''; maj(); return $('#cxm').innerHTML = `<p class="msg bad" style="text-align:center">${reseau(er) ? '📶 Connexion internet trop faible : réessaie.' : 'Connexion impossible pour l’instant.'}</p>`; }
+    if(!r.ok){ enCours = false; code = ''; maj(); const p = $('#pts'); p.classList.remove('non'); void p.offsetWidth; p.classList.add('non');
+      return $('#cxm').innerHTML = `<p class="msg bad" style="text-align:center">${r.raison==='bloque' ? `🔒 Trop d’essais : réessaie dans ${r.minutes||15} minute${(r.minutes||15)>1?'s':''}.` : r.raison==='code' ? `Code incorrect.${r.reste!=null && r.reste<=2 ? ' Encore '+r.reste+' essai'+(r.reste>1?'s':'')+'.' : ''}` : 'Ce compte n’est plus actif : demande à l’administrateur.'}</p>`; }
+    const {error} = await SB.auth.signInWithPassword({email:r.email, password:r.mdp});
+    if(error){ enCours = false; code = ''; maj(); return $('#cxm').innerHTML = `<p class="msg bad" style="text-align:center">${reseau(error) ? '📶 Connexion internet trop faible : réessaie.' : 'Connexion impossible : '+esc(error.message)}</p>`; }
+    entrer(); }); }
+function connexionEmail(err){
   vue(`<div class="card"><h2>Connexion</h2><p class="muted small" style="margin:0 0 10px">Utilise l’e-mail et le mot de passe de ton compte Révision INFAS (celui de l’appli). Daniel doit d’abord avoir ajouté ton e-mail à l’équipe.</p>
     <form id="lf" class="col" autocomplete="on"><input class="field" id="le" type="email" placeholder="E-mail" autocomplete="username" required><input class="field" id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
-    <button class="btn pri" type="submit">Se connecter</button></form><div id="lm">${err?`<p class="msg bad">${esc(err)}</p>`:''}</div></div>`);
+    <button class="btn pri" type="submit">Se connecter</button></form><div id="lm">${err?`<p class="msg bad">${esc(err)}</p>`:''}</div><p style="text-align:center;margin:14px 0 0"><button class="lien" id="cxr">← Se connecter avec son nom et un code</button></p></div>`);
+  $('#cxr').onclick = () => connexion();
   $('#lf').onsubmit = async e=>{ e.preventDefault(); $('#lm').innerHTML = '<p class="msg">Connexion…</p>';
     const {error} = await SB.auth.signInWithPassword({email:$('#le').value.trim(), password:$('#lp').value});
     if(error) return $('#lm').innerHTML = `<p class="msg bad">${/invalid/i.test(error.message)?'E-mail ou mot de passe incorrect.':esc(error.message)}</p>`;
@@ -235,7 +270,7 @@ async function entrer(){
   MOI = data; $('#out').hidden = false; $('#menu').hidden = !(MOI.correcteur || MOI.admin); $('#qui').textContent = ' · ' + (MOI.nom || MOI.email);
   if(!MOI.correcteur && !MOI.admin) return vue(`<div class="card"><h2>Compte pas encore dans l’équipe</h2><p>Le compte <b>${esc(MOI.email)}</b> est connecté, mais il n’est pas (ou plus) dans l’équipe de correction. Demande à Daniel de l’ajouter, puis recharge cette page.</p><button class="btn" onclick="location.reload()">Recharger</button></div>`);
   if(MOI.correcteur && !MOI.admin && 'filiere' in MOI && !MOI.filiere){ let lp = null; try{ lp = localStorage.getItem('ri_corr_prof'); }catch(e){} if(lp) profil(lp, true); else return choisirProfil(true); }
-  chargerAppli(); await dossiers(); if(ALERTE.perm==='granted') abonner();
+  presence(); chargerAppli(); await dossiers(); if(ALERTE.perm==='granted') abonner();
 }
 async function dossiers(){
   const {data, error} = await rpc('dossiers_liste'); if(error){ if(D.L.length && reseau(error)) return toast('📶 Connexion faible : liste pas actualisée.'); return erreur(error, dossiers); }
@@ -702,7 +737,7 @@ function choisirProfil(premier){ const p = MOI && MOI.filiere;
   vue(`<div class="card"><h2 style="text-align:center;margin:6px 0 4px">Tu corriges surtout…</h2><p class="muted small" style="text-align:center;margin:0">Tes questions passeront en premier.<br>Tu verras aussi toutes les autres.</p>
     <div class="prof">${PROFILS.map(([k,e,t,d])=>`<button class="${p===k?'on':''}" data-pf="${k}"><span class="e">${e}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
     <p class="muted small" style="text-align:center;margin:0">Tu pourras changer à tout moment avec les boutons en haut de la liste.</p></div>`);
-  document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=async ()=>{ await profil(b.dataset.pf, true); if(premier){ chargerAppli(); await dossiers(); if(ALERTE.perm==='granted') abonner(); } else rendre(); }); }
+  document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=async ()=>{ await profil(b.dataset.pf, true); if(premier){ presence(); chargerAppli(); await dossiers(); if(ALERTE.perm==='granted') abonner(); } else rendre(); }); }
 async function profil(k, discret){ if(!PROFILS.some(x=>x[0]===k)) return; if(MOI) MOI.filiere = k; try{ localStorage.setItem('ri_corr_prof', k); }catch(e){}
   if(MOI && MOI.correcteur){ const {error} = await rpc('correcteur_filiere', {p_fil:k}); if(error && !discret) toast('📶 Choix gardé sur ce téléphone.'); }
   if(!discret){ toast(k==='tous' ? 'Toutes les questions ensemble.' : '⭐ Tes questions passent en premier.'); rendre(); } }
@@ -771,6 +806,11 @@ function cartePub(x){ const q = question(x.qid), p = x._p, sj = sujetDe(x.qid);
   return `<div class="card fiche"><div class="row" style="align-items:center"><span class="mat">${esc(sj ? sj.t : nomMat(q ? q.m : x.mat))}</span><span style="flex:1"></span>${b}</div>
     <p class="qtx">${esc(q ? String((q.s ? q.s+' — ' : '') + (q.q||'')).slice(0, 500) : 'Question '+x.qid)}</p>
     <div class="avr">${av ? `<div class="a"><b>Avant</b>${esc(av)}</div>` : ''}<div class="b"><b>Ma réponse</b>${esc(repTxt(p.prop, q) || (p.prop && p.prop.x) || '')}</div></div></div>`; }
+
+/* présence (« 🟢 Connecté maintenant » dans le tableau de bord) : au chargement, puis toutes les 2 minutes quand la page est visible */
+let PRES = null;
+function presence(){ const p = ()=>{ if(!document.hidden && MOI && MOI.correcteur) try{ SB.rpc('correcteur_vu').then(()=>{}, ()=>{}); }catch(e){} };
+  p(); if(!PRES){ PRES = setInterval(p, 120000); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) p(); }); } }
 </script>
 </body>
 </html>
