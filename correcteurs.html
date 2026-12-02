@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6C3BF5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <style>
 /* même apparence que le tableau de bord (couleurs, polices, cartes, boutons) */
 :root{
@@ -179,15 +179,69 @@ details.xpl .expl{border-radius:0 0 14px 14px;background:#EEF6FF;border:2px soli
 .pts.non{animation:non .35s}@keyframes non{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .pav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px;margin:0 auto}.tch{height:58px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 24px var(--display);cursor:pointer}.tch:active{background:var(--soft)}
 .lien{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;padding:8px}
+.auxh{margin:22px 2px 10px;padding:10px 14px;border-radius:14px;background:var(--soft);font-family:var(--display);font-weight:800;font-size:16px;letter-spacing:.3px;text-transform:uppercase;color:var(--violet-ink)}
+/* 02/12/2026 : même apparence que le site des élèves (vert foncé + orange, police Outfit, fond crème) */
+:root{--paper:#F4F1EA;--card:#FFFFFF;--ink:#16231F;--muted:#5E6E68;--line:#E1DDD2;--soft:#E6EEEB;
+  --violet:#17594C;--violet-ink:#0E3B33;--orange:#E8772E;--teal:#1FAE6B;--green:#1FAE6B;
+  --shadow:0 1px 2px rgba(14,59,51,.05),0 10px 26px -14px rgba(14,59,51,.22);--r-lg:24px;--r-md:16px;
+  --display:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--lire:"Outfit",system-ui,sans-serif;--body:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-theme="dark"]{--paper:#0C1A17;--card:#132824;--ink:#EAF2EF;--muted:#9DB3AC;--line:#24403A;--soft:#1A3530;--violet:#3FBF9A;--violet-ink:#7FE0C2}
+body{font-size:16px}
+header{background:#0E3B33;border-bottom:0;color:#fff;padding:12px 14px;box-shadow:0 6px 18px -10px rgba(0,0,0,.45)}
+header .brand b{color:#fff;font-weight:900;font-size:19px}
+header .brand small{color:rgba(255,255,255,.82);font-weight:700}
+header .logo{background:#E8772E;border-radius:14px}
+header .iconbtn{background:#fff;border:0;color:#0E3B33;border-radius:50%}
+header #out{background:#E8772E;border-color:#E8772E;color:#fff;border-radius:14px;font-weight:800}
+.btn{border-radius:14px;font-weight:700}
+.btn.pri{background:#E8772E;border-color:#E8772E;color:#fff}
+.chips .btn,.tabs .btn{background:#EEF1EC;border-color:transparent}
+.tabs .on,.chips .on,.nav.on,.tabs .btn.on,.chips .btn.on{background:#0E3B33;color:#fff;border-color:#0E3B33}
+.card{border:1px solid rgba(14,59,51,.06)}
+h1.titre,h2{font-weight:800}
+.pth{color:#E8772E}
+.mgh{color:#E8772E}
+details.xpl>summary{background:linear-gradient(135deg,#17594C,#0E3B33)!important}
+details.vxc{background:linear-gradient(135deg,#E8772E 0%,#C95A1A 100%)!important}
+
+/* organisation comme le site des élèves (02/12/2026) */
+.ret{background:#E8772E;color:#fff;border:0;border-radius:16px;padding:10px 14px;font:800 15px var(--display);flex:none;cursor:pointer}
+header .brand small i{font-style:normal;color:#E8772E}
+main{padding-bottom:120px}
+#bnav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:25;background:#0E3B33;border-radius:28px;display:flex;justify-content:space-around;padding:7px 6px;box-shadow:0 12px 30px -12px rgba(0,0,0,.5);max-width:620px;margin:0 auto}
+#bnav[hidden],main .row[hidden],main p[hidden]{display:none}
+#bnav button{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;color:#CFE0DA;font:800 12px var(--display);padding:6px 6px;border-radius:20px;min-width:60px;cursor:pointer;position:relative}
+#bnav button span{font-size:21px;line-height:1.1}#bnav button.on{background:#E8772E;color:#fff}
+#bnav .bc{position:absolute;top:0;right:6px;min-width:18px;height:18px;border-radius:9px;background:#fff;color:#0E3B33;font-size:11px;line-height:18px;padding:0 4px}
+#mhaut{bottom:calc(96px + env(safe-area-inset-bottom))!important}
+.bonj{margin:4px 4px 12px;font:900 24px var(--display)}
+.hrow{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;padding:6px 0;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.hrow + .hrow{border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
+.hic{width:56px;height:56px;border-radius:18px;background:#E8772E;display:grid;place-items:center;font-size:26px;flex:none;color:#fff}
+.hrow b{display:block;font:800 18px var(--display)}.hrow small{color:var(--muted);font-size:15px}.hrow small em{font-style:normal;color:#E8772E;font-weight:800}.hrow .chv{margin-left:auto;color:var(--muted);font-size:22px}
+.psec{border:1.5px solid rgba(232,119,46,.45);background:rgba(232,119,46,.07);border-radius:22px;padding:12px;margin-bottom:14px}
+.psec h3{margin:2px 4px 10px;color:#E8772E;font:900 20px var(--display);text-transform:uppercase;display:flex;align-items:center;gap:8px}.psec h3 span{margin-left:auto;color:var(--muted);font-size:14px;font-weight:600;text-transform:none}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ptile{background:var(--card);border-radius:18px;padding:12px;border:1px solid rgba(22,35,31,.08);text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.ptile .e{font-size:26px;display:block}.ptile b{display:block;font:800 17px var(--display);margin-top:2px;line-height:1.2}.ptile small{color:var(--muted);font-size:14px}.ptile small em{color:#E8772E;font-style:normal;font-weight:800}
+.mini{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;border:1px solid rgba(14,59,51,.06)}
+.mini .mq{font:700 16.5px/1.35 var(--display);margin-top:6px}.mini .bd{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bdg{display:inline-block;font-size:12.5px;font-weight:800;border-radius:99px;padding:3px 10px;background:var(--soft);color:#17594C}
+.fnav{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 10px;color:var(--muted);font-weight:700}
+.fpn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.fpn .btn{min-height:54px;font-size:16px;background:#EEF1EC;border-color:transparent}
+.glisse{animation:glisse .22s ease-out}.glisseg{animation:glisseg .22s ease-out}
+@keyframes glisse{from{opacity:.4;transform:translateX(26px)}to{opacity:1;transform:none}}@keyframes glisseg{from{opacity:.4;transform:translateX(-26px)}to{opacity:1;transform:none}}
+.card,.mini,.ptile,.hrow,.btn,#bnav button{transition:transform .12s ease}.mini:active,.ptile:active,.hrow:active,.btn:active,#bnav button:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){.glisse,.glisseg{animation:none}.card,.mini,.ptile,.hrow,.btn,#bnav button{transition:none}.mini:active,.ptile:active,.hrow:active,.btn:active,#bnav button:active{transform:none}}
 </style>
 </head>
 <body>
-<header><button class="iconbtn" id="menu" aria-label="Rubriques" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<header><button class="ret" id="retour" hidden>← Retour</button><button class="iconbtn" id="menu" aria-label="Rubriques" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 19V6a2 2 0 0 1 2-2h9l5 5v10a2 2 0 0 1-2 2H6"/><path d="M9 13h6M12 10v6"/></svg></div>
-    <div style="min-width:0"><b>Révision INFAS</b><small>Espace correcteurs<span id="qui"></span></small></div></div>
+    <div style="min-width:0"><b id="htitre">Espace correcteurs</b><small id="hsous">Créé par <i>Daniel Noufe</i> · INFAS<span id="qui"></span></small></div></div>
   <button class="iconbtn" id="theme" aria-label="Mode sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <button class="btn sm" id="out" hidden>Quitter</button></header>
 <main id="v"><div class="card"><p class="muted" style="margin:0">Chargement…</p></div></main>
+<nav id="bnav" hidden aria-label="Navigation"></nav>
 <div id="tiroir" aria-hidden="true"><div class="fond"></div><nav id="nav" aria-label="Rubriques"></nav></div>
 <div id="toast" role="status"></div>
 <script>
@@ -277,7 +331,7 @@ async function dossiers(){
   D = {L:data.dossiers||[], req:data.avis_requis||3, pub:data.publication||'auto'}; FIX = false;
   /* lien partagé (WhatsApp) : …/correcteurs.html#d=<n°> → la fiche s'ouvre directement après la connexion */
   if(LIEN){ const d = D.L.find(x=>x.qid===LIEN); RUB = 'signales'; ONG = d && monAvis(d) && !monAvis(d).renvoye ? 'fait' : 'afaire'; FILT = {fil:'tous', mat:'', tri:'recent', libres:false};
-    if(d) OUV = LIEN; rendre(); const c = document.getElementById('f-'+LIEN); if(c) c.scrollIntoView({block:'start'}); else toast('Cette fiche est déjà traitée.'); LIEN = null; }
+    if(d) OUV = LIEN; if(d && modeFiche()){ VUE = 'fiche'; FICHE = {liste:[LIEN], i:0}; } else VUE = 'liste'; rendre(); const c = document.getElementById('f-'+LIEN); if(c) c.scrollIntoView({block:'start'}); else toast('Cette fiche est déjà traitée.'); LIEN = null; }
   else rendre();
   verifierNumeros(); alerter(); chargerEquipe(); chargerTR(); envoyerFilieres();
 }
@@ -353,30 +407,50 @@ function sujetsSignales(){ if(QETAT!=='ok') return []; const G = {};
   D.L.filter(d=>d.origine!=='avis').forEach(d=>{ let k = null; try{ k = W.eval(`(()=>{const m=${JSON.stringify(d.mat)};const L=typeof sujets==='function'?sujets(m):[];const i=L.findIndex(x=>x.includes(${JSON.stringify(d.qid)}));return i<0?null:[m,i,typeof sujTitre==='function'?sujTitre(m,i):'Sujet '+(i+1)]})()`); }catch(e){}
     if(!k) return; const id = k[0]+'#'+k[1], g = G[id] = G[id] || {id, mat:k[0], titre:k[2], L:[], el:0}; g.L.push(d); g.el += d.eleves||0; });
   return Object.values(G).sort((a,b)=>b.L.length-a.L.length || b.el-a.el); }
-const nomMat = m => { try{ return (W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).title||""')) || m; }catch(e){ return m; } };
+const nomMat = m => { if(/^[ma]:/.test(String(m))) return String(m).slice(2); try{ return (W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).title||""')) || m; }catch(e){ return m; } };
 /* filière d'une fiche : cours des auxiliaires (xaux…) ou filières du cours dans l'appli (IDE / SF) */
 const filDe = d => { const m = String((question(d.qid)||{}).m || d.mat || d.qid.split('.')[0]);
   if(/^xaux/i.test(m)) return ['AUX']; try{ const f = W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).fil'); return Array.isArray(f) && f.length ? f : ['IDE','SF']; }catch(e){ return ['IDE','SF']; } };
 const matDe = d => String((question(d.qid)||{}).m || d.mat || d.qid.split('.')[0]);
+/* 02/12/2026 : regroupement par matière, comme la rubrique des J de l'appli. Les sections partagées (Correction nationale,
+   examens blancs, Préparation D.E) sont réparties dans les matières d'après le titre de leur sujet ; un cours d'une matière
+   connue la rejoint aussi. Clé « m:Chirurgie » ; sinon l'identifiant du cours. Les cours des auxiliaires restent à part. */
+const MATC = [['Médecine', /m[ée]decine/i, '🩺'], ['Santé publique', /sant[ée] publique/i, '🌍'], ['Chirurgie', /chirurg/i, '🔪'],
+  ['Gynéco-obstétrique', /gyn[ée]co|obst[ée]tri/i, '🤰'], ['Pédiatrie', /p[ée]diatr/i, '👶'], ['SSR / PF', /\bssr\b|\bpf\b|planification familiale|sant[ée] sexuelle/i, '📘']];
+const canonMat = t => { const x = MATC.find(([,re])=>re.test(String(t||''))); return x ? x[0] : null; };
+const GRPC = {}, AUXE = {};
+const estAux = k => String(k).startsWith('a:');
+/* ordre : matières IDE / SF, puis la rubrique « Auxiliaires de santé » à part */
+/* plus récent d'abord (02/12/2026) : matières et sujets rangés par leur signalement le plus récent */
+const recent = L => Math.max(0, ...L.map(d=>Date.parse(d.dernier || d.premier || '') || 0));
+const triGrp2 = (a, b, G) => (estAux(a) - estAux(b)) || (FILT.tri!=='ancien' && (recent(G[b]) - recent(G[a]))) || nomMat(a).localeCompare(nomMat(b));
+const triGrp = (a, b) => (estAux(a) - estAux(b)) || nomMat(a).localeCompare(nomMat(b));
+function grpDe(d){ const m = matDe(d); if(GRPC[d.qid]) return GRPC[d.qid]; if(!W || QETAT!=='ok') return m;
+  const t = nomMat(m);
+  if(/auxiliaire/i.test(t)){ const b = String(t).split(/\s+[—–-]\s+/)[0].trim() || t, k = 'a:' + b; if(!AUXE[k]) AUXE[k] = emoMat(m); return GRPC[d.qid] = k; }
+  const partage = /correction nationale|examens? blancs?|pr[ée]paration d\.?e|\bD\.?E\b blanc/i.test(t);
+  let c = null; if(partage){ const sj = sujetDe(d.qid); if(!sj) return m; c = canonMat(sj.t); } else c = canonMat(t);
+  return GRPC[d.qid] = c ? 'm:' + c : m; }
 const statut = d => { const m = monAvis(d); if(m && m.renvoye) return ['r','↩️ Renvoyé']; const tr = TR[d.qid];
   if(m && m.decision!=='passe') return ['v', tr || D.pub==='admins' ? '⏳ En attente de validation' : '👥 En attente d’un 2e avis'];
   if(tr) return ['p', '⏳ En attente de validation'];
   if((d.avis||[]).some(a=>a.decision!=='passe')) return ['v', D.pub==='admins' ? 'En attente de validation' : 'Avec avis']; return ['n','Nouveau']; };
-function filtrer(L){ let R = L.filter(d=>!supprimee(d.qid) && (FILT.fil==='tous' || filDe(d).includes(FILT.fil)) && (!FILT.mat || matDe(d)===FILT.mat) && (!FILT.libres || !d.prise || d.prise.moi));
-  return FILT.tri==='ancien' ? R.slice().sort((a,b)=>String(a.premier||a.dernier||'').localeCompare(String(b.premier||b.dernier||''))) : R; }
+function filtrer(L){ let R = L.filter(d=>!supprimee(d.qid) && (FILT.fil==='tous' || filDe(d).includes(FILT.fil)) && (!FILT.mat || grpDe(d)===FILT.mat) && (!FILT.libres || !d.prise || d.prise.moi));
+  return FILT.tri==='ancien' ? R.slice().sort((a,b)=>String(a.premier||a.dernier||'').localeCompare(String(b.premier||b.dernier||''))) : R.slice().sort((a,b)=>String(b.dernier||b.premier||'').localeCompare(String(a.dernier||a.premier||''))); }
 function filtresHTML(L){ const M = [...new Set(L.map(matDe))].sort((a,b)=>nomMat(a).localeCompare(nomMat(b)));
   return `<div class="chips">${PROFILS.map(([k,e,t])=>`<button class="btn sm ${prof()===k?'on':''}" data-prof="${k}">${e} ${t}</button>`).join('')}</div>`
     + `<div class="chips">${[['tous','Toutes'],['IDE','IDE'],['SF','SF'],['AUX','Auxiliaires']].map(([k,t])=>`<button class="btn sm ${FILT.fil===k?'on':''}" data-fil="${k}">${t}</button>`).join('')}</div>
     <div class="chips"><button class="btn sm ${FILT.tri==='ancien'?'on':''}" data-tri="1">${FILT.tri==='ancien'?'Plus anciennes d’abord':'Plus récentes d’abord'}</button></div>`; }
 /* questions classées par matière : grand titre en majuscules + nombre */
-const emoMat = m => { try{ return (W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).emo||""')) || '📚'; }catch(e){ return '📚'; } };
-function parMatiere(L, rendu, mot){ const G = {}; L.forEach(d=>{ const m = matDe(d); (G[m] = G[m] || []).push(d); });
-  return Object.keys(G).sort((a,b)=>nomMat(a).localeCompare(nomMat(b))).map(m=>`<div class="mgh"><span class="e">${esc(emoMat(m))}</span><b>${esc(nomMat(m))}</b><span class="n">${G[m].length} ${mot||'question'}${G[m].length>1?'s':''}</span></div>` + parSujet(G[m], rendu, mot)).join(''); }
+const emoMat = m => { if(String(m).startsWith('a:')) return AUXE[m] || '🩹'; if(String(m).startsWith('m:')) return (MATC.find(x=>x[0]===String(m).slice(2))||[])[2] || '📚'; try{ return (W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).emo||""')) || '📚'; }catch(e){ return '📚'; } };
+function parMatiere(L, rendu, mot){ const G = {}; L.forEach(d=>{ const m = grpDe(d); (G[m] = G[m] || []).push(d); });
+  let auxv = false;
+  return Object.keys(G).sort((a,b)=>triGrp2(a, b, G)).map(m=>(estAux(m) && !auxv && (auxv = true) ? `<div class="auxh">🩹 Auxiliaires de santé</div>` : '') + `<div class="mgh"><span class="e">${esc(emoMat(m))}</span><b>${esc(nomMat(m))}</b><span class="n">${G[m].length} ${mot||'question'}${G[m].length>1?'s':''}</span></div>` + parSujet(G[m], rendu, mot)).join(''); }
 /* dans chaque matière : une rubrique par sujet (ex. Correction nationale : ville · matière) */
 function parSujet(L, rendu, mot){ const S = new Map();
   L.forEach(d=>{ const sj = sujetDe(d.qid), k = sj ? sj.t + '|' + sj.ids[0] : '?'; if(!S.has(k)) S.set(k, {sj, L:[]}); S.get(k).L.push(d); });
   if(S.size===1 && S.has('?')) return L.map(rendu).join('');
-  return [...S.values()].sort((a,b)=>String(a.sj?a.sj.t:'~').localeCompare(String(b.sj?b.sj.t:'~'), 'fr', {numeric:true})).map(g=>`<div class="sgh"><span class="t">📄 ${esc(g.sj ? g.sj.t : 'Autres questions')}</span><span class="n">${g.L.length} ${mot||'question'}${g.L.length>1?'s':''}${g.sj?` · sur ${g.sj.ids.length}`:''}</span></div>` + g.L.map(rendu).join('')).join(''); }
+  return [...S.values()].sort((a,b)=>FILT.tri!=='ancien' && (recent(b.L) - recent(a.L)) || String(a.sj?a.sj.t:'~').localeCompare(String(b.sj?b.sj.t:'~'), 'fr', {numeric:true})).map(g=>`<div class="sgh"><span class="t">📄 ${esc(g.sj ? g.sj.t : 'Autres questions')}</span><span class="n">${g.L.length} ${mot||'question'}${g.L.length>1?'s':''}${g.sj?` · sur ${g.sj.ids.length}`:''}</span></div>` + g.L.map(rendu).join('')).join(''); }
 function contenu(){
   const vide = t => `<div class="card"><p class="muted" style="margin:0">${t}</p></div>`;
   if(RUB==='sujets'){
@@ -397,23 +471,24 @@ function contenu(){
   }
   if(RUB==='desactivees'){
     if(QETAT!=='ok') return vide('⏳ Chargement des questions de l’appli…');
-    const L = trierProfil(desactivees().map(id=>({qid:id, mat:String(id).split('.')[0]}))).map(d=>d.qid).filter(id=>{ const d = {qid:id, mat:String(id).split('.')[0]}; return (FILT.fil==='tous' || filDe(d).includes(FILT.fil)) && (!FILT.mat || matDe(d)===FILT.mat); });
-    return L.length ? `<div class="row" style="margin:0 0 10px"><button class="btn sm" id="offwa" style="background:#25d366;border-color:#25d366;color:#fff">💬 Partager la liste</button></div>` + pourToi(L.slice(0, LIM).map(id=>pseudo(id)), carte, 'désactivée') + plus(L.length) : vide('✅ Aucune question désactivée pour l’instant.');
+    const L = trierProfil(desactivees().map(id=>({qid:id, mat:String(id).split('.')[0]}))).map(d=>d.qid).filter(id=>{ const d = {qid:id, mat:String(id).split('.')[0]}; return (FILT.fil==='tous' || filDe(d).includes(FILT.fil)) && (!FILT.mat || grpDe(d)===FILT.mat); });
+    return L.length ? `<div class="row" style="margin:0 0 10px"><button class="btn sm" id="offwa" style="background:#25d366;border-color:#25d366;color:#fff">💬 Partager la liste</button></div>` + pourToi(L.slice(0, LIM).map(id=>pseudo(id)), rendu(), 'désactivée') + plus(L.length) : vide('✅ Aucune question désactivée pour l’instant.');
   }
   const ren = d => { const m = monAvis(d); return m && m.renvoye; };
   const af = filtrer(D.L.filter(d=>!monAvis(d) || ren(d))), fait = filtrer(D.L.filter(d=>monAvis(d) && !ren(d))), L = ONG==='afaire' ? af : fait;
   return `<div class="tabs"><button class="btn sm ${ONG==='afaire'?'on':''}" data-ong="afaire">À vérifier · ${af.length}</button><button class="btn sm ${ONG==='fait'?'on':''}" data-ong="fait">Mes avis donnés · ${fait.length}</button><button class="btn sm ${ONG==='pub'?'on':''}" data-ong="pub">✅ Publiées${PUB?' · '+PUB.length:''}</button></div>`
-    + (ONG==='pub' ? publiees() : L.length ? pourToi(L, carte) : vide(ONG==='afaire'?'🎉 Rien à vérifier pour l’instant. Merci !':'Aucun avis donné pour l’instant.'));
+    + (ONG==='pub' ? publiees() : L.length ? pourToi(L, rendu()) : vide(ONG==='afaire'?'🎉 Rien à vérifier pour l’instant. Merci !':'Aucun avis donné pour l’instant.'));
 }
 const plus = n => n > LIM ? `<button class="btn" id="plus" style="width:100%">Voir plus (${n-LIM} de plus)</button>` : '';
-function rendre(){
+function rendreListe(){
   document.title = (sansAvis(D.L) ? '('+sansAvis(D.L)+') ' : '') + 'Correcteurs Révision INFAS';
   const R = RUBS.find(x=>x[0]===RUB);
-  vue(`${MOI && MOI.admin ? '<p class="msg">Tu es connecté en administrateur : ton avis publie la correction tout de suite.</p>' : ''}
-    <div class="row" style="margin:4px 0 6px;align-items:flex-end"><h1 class="titre" style="flex:1">${R[1]} ${R[2]}</h1><button class="btn sm" id="maj" aria-label="Actualiser">↻</button>${ALERTE.dispo && ALERTE.perm!=='granted' ? `<button class="btn sm" id="alon">🔔 ${ALERTE.perm==='denied'?'Alertes bloquées':'Activer les alertes'}</button>` : ''}</div>
-    <p class="muted small" style="margin:0 0 10px">${R[3]} Vérifie avec ton cours : ${D.pub==='admins' ? 'Chaque proposition est validée avant publication.' : D.req+' avis identiques publient la correction ; si les avis diffèrent, la question est vérifiée avant publication.'} Toute l’équipe peut proposer une réponse pour la même question. <a href="#" id="voirmenu">☰ Autres rubriques</a></p>
+  vue(VUE==='fiche' ? ficheHTML() : `${MOI && MOI.admin ? '<p class="msg">Tu es connecté en administrateur : ton avis publie la correction tout de suite.</p>' : ''}
+    ${modeFiche() ? enteteListe() : ''}<div class="row" ${modeFiche()?'hidden':''} style="margin:4px 0 6px;align-items:flex-end"><h1 class="titre" style="flex:1">${R[1]} ${R[2]}</h1><button class="btn sm" id="maj" aria-label="Actualiser">↻</button>${ALERTE.dispo && ALERTE.perm!=='granted' ? `<button class="btn sm" id="alon">🔔 ${ALERTE.perm==='denied'?'Alertes bloquées':'Activer les alertes'}</button>` : ''}</div>
+    <p class="muted small" ${modeFiche()?'hidden':''} style="margin:0 0 10px">${R[3]} Vérifie avec ton cours : ${D.pub==='admins' ? 'Chaque proposition est validée avant publication.' : D.req+' avis identiques publient la correction ; si les avis diffèrent, la question est vérifiée avant publication.'} Toute l’équipe peut proposer une réponse pour la même question. <a href="#" id="voirmenu">☰ Autres rubriques</a></p>
     ${QETAT==='charge' ? '<p class="muted small">⏳ Chargement des questions de l’appli…</p>' : QETAT==='err' ? '<p class="msg bad">Impossible de charger l’appli des élèves : les questions s’afficheront avec le texte envoyé par les élèves.</p>' : ''}
-    ${['signales','desactivees'].includes(RUB) ? haut() : ''}${contenu()}`);
+    ${['signales','desactivees'].includes(RUB) && !modeFiche() ? haut() : ''}${contenu()}`);
+  ficheBind();
   document.querySelectorAll('[data-ong]').forEach(b=>b.onclick=()=>{ ONG = b.dataset.ong; OUV = null; rendre(); if(ONG==='pub') chargerPub(); });
   document.querySelectorAll('[data-prof]').forEach(b=>b.onclick=()=>profil(b.dataset.prof));
   const pc = $('#profch'); if(pc) pc.onclick = ()=>choisirProfil(false);
@@ -433,13 +508,13 @@ function rendre(){
   document.querySelectorAll('[data-maphoto]').forEach(i=>i.onchange=()=>maPhoto(i.dataset.maphoto, i.files && i.files[0]));
   document.querySelectorAll('[data-brouillon]').forEach(f=>{ const qid = f.dataset.brouillon, sauver = ()=>brouillonEcrire(qid, f);
     f.querySelectorAll('input,textarea').forEach(e=>{ e.addEventListener('input', sauver); e.addEventListener('change', sauver); }); });
-  $('#voirmenu').onclick = e=>{ e.preventDefault(); menu(true); };
+  if($('#voirmenu')) $('#voirmenu').onclick = e=>{ e.preventDefault(); menu(true); };
   document.querySelectorAll('[data-suj]').forEach(b=>b.onclick=()=>{ SUJ = b.dataset.suj; OUV = null; rendre(); window.scrollTo({top:0}); });
   const sr = $('#sujret'); if(sr) sr.onclick = ()=>{ SUJ = null; rendre(); };
   const pl = $('#plus'); if(pl) pl.onclick = ()=>{ LIM += 15; rendre(); };
   const ow = $('#offwa'); if(ow) ow.onclick = ()=>{ const L = desactivees(), t = `🙈 Questions désactivées · Révision INFAS (${L.length})\nÀ vérifier avec ton cours :\n\n` + L.slice(0, 25).map((id,i)=>{ const q = question(id); return q ? `${i+1}. [${nomMat(q.m)}] ${String(q.q||'').slice(0,160)}` : ''; }).filter(Boolean).join('\n') + (L.length>25 ? `\n… et ${L.length-25} autres.` : '') + `\n\n👉 ${location.href.split(/[?#]/)[0]}?r=desactivees`;
     window.open('https://wa.me/?text='+encodeURIComponent(t), '_blank', 'noopener'); };
-  $('#maj').onclick = async ()=>{ if(RUB==='suspects') SUS = null; if(RUB==='doublons') DBL = null; await dossiers(); ouvrirRubrique(); };
+  if($('#maj')) $('#maj').onclick = async ()=>{ if(RUB==='suspects') SUS = null; if(RUB==='doublons') DBL = null; await dossiers(); ouvrirRubrique(); };
   const al = $('#alon'); if(al) al.onclick = activerAlertes;
   document.querySelectorAll('[data-juste]').forEach(b=>b.onclick=()=>envoyer(b.dataset.juste, 'rejet', {}));
   document.querySelectorAll('[data-passe]').forEach(b=>b.onclick=()=>envoyer(b.dataset.passe, 'passe', {}));
@@ -546,13 +621,13 @@ async function ecouterEquipe(a){ const n = Object.values(VXE).flat().find(x=>x.i
 function haut(){
   const off = QETAT==='ok' ? desactivees() : [], C = {};
   const add = (m, k) => { (C[m] = C[m] || {s:0, o:0})[k]++; };
-  D.L.filter(d=>FILT.fil==='tous' || filDe(d).includes(FILT.fil)).forEach(d=>add(matDe(d), 's'));
-  off.forEach(id=>{ const d = {qid:id, mat:String(id).split('.')[0]}; if(FILT.fil==='tous' || filDe(d).includes(FILT.fil)) add(matDe(d), 'o'); });
-  const M = Object.keys(C).sort((a,b)=>nomMat(a).localeCompare(nomMat(b)));
+  D.L.filter(d=>FILT.fil==='tous' || filDe(d).includes(FILT.fil)).forEach(d=>add(grpDe(d), 's'));
+  off.forEach(id=>{ const d = {qid:id, mat:String(id).split('.')[0]}; if(FILT.fil==='tous' || filDe(d).includes(FILT.fil)) add(grpDe(d), 'o'); });
+  const M = Object.keys(C).sort(triGrp);
   const nS = FILT.mat ? (C[FILT.mat]||{s:0}).s : D.L.length, nO = FILT.mat ? (C[FILT.mat]||{o:0}).o : off.length;
   return `<div class="tools"><button class="btn" data-outil="calc">🧮 Calculatrice</button><button class="btn" data-outil="lund">🔥 Lund-Browder</button></div>
     ${filtresHTML(D.L)}
-    ${M.length ? `<p class="lab0" id="mtop">Choisis une matière${FILT.mat?' · <a href="#" data-mat="'+esc(FILT.mat)+'">toutes</a>':''}</p><div class="mgrid">${M.map(m=>`<button class="mt ${FILT.mat===m?'on':''}" data-mat="${esc(m)}"><span class="e">${esc(emoMat(m))}</span><b>${esc(nomMat(m))}</b><span class="c"><span>⚑ ${C[m].s} signalée${C[m].s>1?'s':''}</span><span>🙈 ${C[m].o} désactivée${C[m].o>1?'s':''}</span></span></button>`).join('')}</div>` : ''}
+    ${M.length ? `<p class="lab0" id="mtop">Choisis une matière${FILT.mat?' · <a href="#" data-mat="'+esc(FILT.mat)+'">toutes</a>':''}</p><div class="mgrid">${M.filter(m=>!estAux(m)).map(m=>`<button class="mt ${FILT.mat===m?'on':''}" data-mat="${esc(m)}"><span class="e">${esc(emoMat(m))}</span><b>${esc(nomMat(m))}</b><span class="c"><span>⚑ ${C[m].s} signalée${C[m].s>1?'s':''}</span><span>🙈 ${C[m].o} désactivée${C[m].o>1?'s':''}</span></span></button>`).join('')}</div>${M.some(estAux) ? `<div class="auxh">🩹 Auxiliaires de santé</div><div class="mgrid">${M.filter(estAux).map(m=>`<button class="mt ${FILT.mat===m?'on':''}" data-mat="${esc(m)}"><span class="e">${esc(emoMat(m))}</span><b>${esc(nomMat(m))}</b><span class="c"><span>⚑ ${C[m].s} signalée${C[m].s>1?'s':''}</span><span>🙈 ${C[m].o} désactivée${C[m].o>1?'s':''}</span></span></button>`).join('')}</div>` : ''}` : ''}
     <div class="seg"><button class="${RUB==='signales'?'on':''}" data-seg="signales">⚑ Signalées · ${nS}</button><button class="${RUB==='desactivees'?'on':''}" data-seg="desactivees">🙈 Désactivées · ${QETAT==='ok'?nO:'…'}</button></div>`; }
 /* ---------- matière touchée : l'écran glisse tout seul jusqu'à ses questions ; « ↑ Matières » remonte ---------- */
 function allerMatiere(){ const g = FILT.mat ? document.querySelector('.mgh') || document.querySelector('.seg') : $('#mtop');
@@ -811,6 +886,91 @@ function cartePub(x){ const q = question(x.qid), p = x._p, sj = sujetDe(x.qid);
 let PRES = null;
 function presence(){ const p = ()=>{ if(!document.hidden && MOI && MOI.correcteur) try{ SB.rpc('correcteur_vu').then(()=>{}, ()=>{}); }catch(e){} };
   p(); if(!PRES){ PRES = setInterval(p, 120000); document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) p(); }); } }
+
+/* ====================== organisation comme le site des élèves (02/12/2026) ======================
+   barre du bas (Accueil · Signalées · Désactivées · Publiées · Profil), accueil, une question à la fois en plein écran
+   (‹ Précédente / Suivante ›, ou glisser), profil. Ancienne présentation (toutes les fiches dépliées) : ?liste=1. */
+const modeFiche = () => !(window.__CORR_LISTE || /[?&]liste=1\b/.test(location.search));
+let VUE = modeFiche() && !/[?&]r=/.test(location.search) ? 'accueil' : 'liste', FICHE = null, VUE0 = '';
+const rendu = () => modeFiche() && ['signales','desactivees'].includes(RUB) && ONG!=='pub' ? carteMini : carte;
+function rendre(){
+  const bn = $('#bnav'); if(bn){ bn.hidden = !MOI; if(MOI) bnav(); }
+  if(VUE==='accueil') vue(accueilHTML()), accueilBind(); else if(VUE==='profil') vue(profilHTML()), profilBind(); else rendreListe();
+  entete();
+  if(VUE!==VUE0){ const v = $('#v'); if(v){ v.classList.remove('glisse','glisseg'); void v.offsetWidth; v.classList.add(VUE==='accueil' ? 'glisseg' : 'glisse'); } VUE0 = VUE; } }
+function aller(vu, o){ o = o || {}; VUE = vu; if(o.rub){ RUB = o.rub; SUJ = null; OUV = null; LIM = 15; } if(o.ong) ONG = o.ong; if('mat' in o) FILT.mat = o.mat;
+  if(vu==='liste') ouvrirRubrique(); else { rendre(); window.scrollTo({top:0}); } if(ONG==='pub' && vu==='liste') chargerPub(); }
+function entete(){ const r = $('#retour'), t = $('#htitre'), sous = $('#hsous'); if(!r || !t) return;
+  const R = RUBS.find(x=>x[0]===RUB) || ['', '', 'Correcteurs'];
+  r.hidden = !MOI || !modeFiche() || VUE==='accueil' || VUE==='profil'; const lg = document.querySelector('header .logo'); if(lg) lg.style.display = r.hidden ? '' : 'none';
+  if(modeFiche()) ['#menu', '#theme', '#out'].forEach(k=>{ const e = $(k); if(e) e.style.display = MOI ? 'none' : ''; });   /* mode sombre et déconnexion : dans le Profil */
+  if(VUE==='fiche' && FICHE){ const qid = FICHE.liste[FICHE.i], d = D.L.find(x=>x.qid===qid) || pseudo(qid), sj = sujetDe(qid);
+    t.textContent = nomMat(grpDe(d)); sous.textContent = (sj ? sj.t + ' · ' : '') + (FICHE.i+1) + ' / ' + FICHE.liste.length; }
+  else { t.textContent = VUE==='accueil' || !MOI ? 'Espace correcteurs' : VUE==='profil' ? 'Mon profil' : RUB==='signales' && ONG==='pub' ? 'Mes réponses publiées' : R[2];
+    sous.innerHTML = VUE==='profil' && MOI ? esc(MOI.nom || MOI.email || '') : 'Créé par <i>Daniel Noufe</i> · INFAS<span id="qui"></span>'; } }
+$('#retour').onclick = () => { if(VUE==='fiche'){ VUE = 'liste'; OUV = null; rendre(); const c = FICHE && document.querySelector('[data-mini="'+CSS.escape(FICHE.liste[FICHE.i])+'"]'); if(c) c.scrollIntoView({block:'center'}); return; } aller('accueil'); };
+function bnav(){ const on = VUE==='accueil' ? 'acc' : VUE==='profil' ? 'pro' : RUB==='desactivees' ? 'des' : RUB==='signales' && ONG==='pub' ? 'pub' : RUB==='signales' ? 'sig' : '';
+  const nS = sansAvis(D.L.filter(d=>!supprimee(d.qid)));
+  $('#bnav').innerHTML = [['acc','🏠','Accueil'],['sig','⚑','Signalées',nS],['des','🙈','Désactivées'],['pub','✅','Publiées'],['pro','👤','Profil']]
+    .map(([k,e,n,c])=>`<button class="${on===k?'on':''}" data-bn="${k}">${c?`<span class="bc">${c>99?'99+':c}</span>`:''}<span>${e}</span>${n}</button>`).join('');
+  document.querySelectorAll('[data-bn]').forEach(b=>b.onclick=()=>{ const k = b.dataset.bn;
+    if(k==='acc') aller('accueil'); else if(k==='pro') aller('profil'); else if(k==='des') aller('liste', {rub:'desactivees'});
+    else aller('liste', {rub:'signales', ong:k==='pub' ? 'pub' : 'afaire'}); }); }
+/* accueil : 3 grandes lignes + « ⭐ Pour toi » (ou toutes les matières) + autres rubriques */
+function accueilHTML(){ if(!MOI) return '';
+  const pr = (MOI.nom || '').trim().split(/\s+/)[0], af = D.L.filter(d=>!supprimee(d.qid) && (!monAvis(d) || monAvis(d).renvoye)), pt = af.filter(pourMoi).length;
+  const off = desactivees(), nPub = PUB ? PUB.length : null, att = D.L.filter(d=>{ const m = monAvis(d); return m && m.decision==='juste' && !m.renvoye; }).length;
+  const C = {}; af.forEach(d=>{ const k = grpDe(d); (C[k] = C[k] || {n:0, d})['n']++; }); off.forEach(id=>{ const d = {qid:id, mat:String(id).split('.')[0]}, k = grpDe(d); C[k] = C[k] || {n:0, d}; });
+  const p = prof(), K = Object.keys(C).filter(k=>p==='tous' || pourMoi(C[k].d)).sort((a,b)=>(recent(af.filter(d=>grpDe(d)===b)) - recent(af.filter(d=>grpDe(d)===a))) || (C[b].n - C[a].n) || triGrp(a,b));
+  const PF = (PROFILS.find(x=>x[0]===p)||[])[2] || '';
+  return `${MOI.admin ? '<p class="msg">Tu es connecté en administrateur : ton avis publie la correction tout de suite.</p>' : ''}
+    <p class="bonj">Bonjour${pr ? ' '+esc(pr) : ''} 👋</p>
+    <div class="card"><button class="hrow" data-h="sig"><span class="hic">⚑</span><span><b>Questions signalées</b><small><em>${af.length}</em> à vérifier${p!=='tous' ? ' · '+pt+' pour toi' : ''}</small></span><span class="chv">›</span></button>
+      <button class="hrow" data-h="des"><span class="hic" style="background:#17594C">🙈</span><span><b>Questions désactivées</b><small>${QETAT==='ok' ? off.length+' à revoir' : '⏳ chargement…'}</small></span><span class="chv">›</span></button>
+      <button class="hrow" data-h="pub"><span class="hic" style="background:#1FAE6B">✅</span><span><b>Mes réponses publiées</b><small>${nPub===null ? '…' : nPub+' publiée'+(nPub>1?'s':'')} · ${att} en attente</small></span><span class="chv">›</span></button></div>
+    ${K.length ? `<div class="psec"><h3>${p==='tous' ? '📚 Matières' : '⭐ Pour toi'}<span>${esc(PF && p!=='tous' ? PF : '')}</span></h3><div class="pgrid">${K.slice(0, 12).map(k=>`<button class="ptile" data-hm="${esc(k)}"><span class="e">${esc(emoMat(k))}</span><b>${esc(nomMat(k))}</b><small><em>${C[k].n}</em> signalée${C[k].n>1?'s':''}</small></button>`).join('')}</div></div>` : ''}
+    <div class="card"><b style="font:800 16px var(--display)">Autres rubriques</b>${RUBS.filter(r=>!['signales','desactivees'].includes(r[0])).map(([k,i,n,d])=>`<button class="hrow" data-hr="${k}"><span class="hic" style="background:#EEF1EC;color:#0E3B33">${i}</span><span><b style="font-size:16px">${n}</b><small>${d}</small></span><span class="chv">›</span></button>`).join('')}</div>`; }
+function accueilBind(){
+  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{ const k = b.dataset.h; FILT.mat = ''; if(k==='des') aller('liste', {rub:'desactivees'}); else aller('liste', {rub:'signales', ong:k==='pub' ? 'pub' : 'afaire'}); });
+  document.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>aller('liste', {rub:'signales', ong:'afaire', mat:b.dataset.hm}));
+  document.querySelectorAll('[data-hr]').forEach(b=>b.onclick=()=>aller('liste', {rub:b.dataset.hr})); }
+/* profil */
+let BIP = null; window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); BIP = e; });
+function profilHTML(){ if(!MOI) return ''; const p = prof(), al = !ALERTE.dispo ? 'Pas disponibles sur ce téléphone' : ALERTE.perm==='granted' ? 'Activées sur ce téléphone' : ALERTE.perm==='denied' ? 'Bloquées : autorise-les dans le navigateur' : 'Touche pour les activer';
+  const sombre = document.documentElement.dataset.theme==='dark';
+  return `<div class="card"><b style="font:800 18px var(--display)">Je corrige surtout</b><div class="chips" style="margin-top:10px">${PROFILS.map(([k,e,t])=>`<button class="btn sm ${p===k?'on':''}" data-prof="${k}">${e} ${t}</button>`).join('')}</div></div>
+    <div class="card"><button class="hrow" id="pal"><span class="hic">🔔</span><span><b>Alertes</b><small>${al}</small></span><span class="chv">›</span></button>
+      <button class="hrow" data-outil="calc"><span class="hic" style="background:#17594C">🧮</span><span><b>Calculatrice</b><small>Doses, débits, conversions</small></span><span class="chv">›</span></button>
+      <button class="hrow" data-outil="lund"><span class="hic" style="background:#C95A1A">🔥</span><span><b>Lund-Browder</b><small>Surface brûlée</small></span><span class="chv">›</span></button>
+      <button class="hrow" id="pinst"><span class="hic" style="background:#2C7A64">📲</span><span><b>Mettre sur l’écran d’accueil</b><small>Ouvrir comme une appli</small></span><span class="chv">›</span></button>
+      <button class="hrow" id="psom"><span class="hic" style="background:#9AA7A3">🌙</span><span><b>Mode sombre</b><small>${sombre ? 'Activé' : 'Désactivé'}</small></span><span class="chv">›</span></button></div>
+    <button class="btn" id="pout" style="width:100%;min-height:54px;color:#B42318">Se déconnecter</button>`; }
+function profilBind(){
+  document.querySelectorAll('[data-prof]').forEach(b=>b.onclick=async ()=>{ await profil(b.dataset.prof, true); toast(b.dataset.prof==='tous' ? 'Toutes les questions ensemble.' : '⭐ Tes questions passent en premier.'); rendre(); });
+  document.querySelectorAll('[data-outil]').forEach(b=>b.onclick=()=>outil(b.dataset.outil));
+  $('#pal').onclick = async ()=>{ if(ALERTE.dispo && ALERTE.perm!=='granted'){ await activerAlertes(); rendre(); } else toast(ALERTE.perm==='granted' ? '🔔 Les alertes sont déjà activées.' : 'Alertes indisponibles ici.'); };
+  $('#pinst').onclick = async ()=>{ if(BIP){ BIP.prompt(); try{ await BIP.userChoice; }catch(e){} BIP = null; } else toast('Dans le menu ⋮ du navigateur, touche « Ajouter à l’écran d’accueil ».', 6000); };
+  $('#psom').onclick = ()=>{ const t = $('#theme'); if(t) t.click(); setTimeout(rendre, 50); };
+  $('#pout').onclick = ()=>{ const o = $('#out'); if(o) o.click(); }; }
+/* listes : cartes courtes ; une touche ouvre la question en plein écran */
+function carteMini(d){ const q = question(d.qid), S = statut(d), texte = q ? (q.s ? q.s+' — ' : '') + (q.q||'') : ((d.signalements||[])[0]||{}).question || d.qid;
+  const n = d.eleves || (d.signalements||[]).length;
+  return `<button class="card mini" data-mini="${esc(d.qid)}" id="f-${esc(d.qid)}"><span class="bd">${n ? `<span class="bdg">⚑ ${n} élève${n>1?'s':''}</span>` : `<span class="bdg">🙈 désactivée</span>`}<span class="st ${S[0]}">${esc(S[1])}</span></span><div class="mq">${esc(String(texte).replace(/\[\/?(?:b|i|u|g|tg|p)\]/g,'').slice(0, 220))}</div></button>`; }
+function ficheHTML(){ if(!FICHE || !FICHE.liste.length){ VUE = 'liste'; return contenu(); }
+  FICHE.i = Math.max(0, Math.min(FICHE.i, FICHE.liste.length-1)); const qid = FICHE.liste[FICHE.i], d = D.L.find(x=>x.qid===qid) || pseudo(qid);
+  return `${carte(d)}<div class="fpn"><button class="btn" data-fp="-1" ${FICHE.i?'':'disabled'}>‹ Précédente</button><button class="btn" data-fp="1" ${FICHE.i<FICHE.liste.length-1?'':'disabled'}>Suivante ›</button></div>`; }
+function ficheBind(){
+  document.querySelectorAll('[data-mini]').forEach(b=>b.onclick=()=>{ const L = [...document.querySelectorAll('[data-mini]')].map(x=>x.dataset.mini); FICHE = {liste:L, i:L.indexOf(b.dataset.mini)}; VUE = 'fiche'; OUV = null; rendre(); window.scrollTo({top:0}); });
+  document.querySelectorAll('[data-fp]').forEach(b=>b.onclick=()=>ficheAller(+b.dataset.fp)); }
+function ficheAller(k){ if(VUE!=='fiche' || !FICHE) return; const i = FICHE.i + k; if(i<0 || i>=FICHE.liste.length) return; FICHE.i = i; OUV = null; VUE0 = ''; rendre(); window.scrollTo({top:0});
+  const v = $('#v'); if(v){ v.classList.remove('glisse','glisseg'); void v.offsetWidth; v.classList.add(k>0 ? 'glisse' : 'glisseg'); } }
+(()=>{ let x0 = null, y0 = 0; const v = document.getElementById('v'); if(!v) return;
+  v.addEventListener('touchstart', e=>{ if(VUE!=='fiche' || e.target.closest('textarea,input,audio,.chips')) return x0 = null; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+  v.addEventListener('touchend', e=>{ if(x0===null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if(Math.abs(dx) > 70 && Math.abs(dx) > 2*Math.abs(dy)) ficheAller(dx < 0 ? 1 : -1); }, {passive:true}); })();
+
+/* liste (nouvelle présentation) : matière choisie à l'accueil, à retirer d'une touche */
+function enteteListe(){ if(!FILT.mat) return '';
+  return `<div class="chips" style="margin:2px 0 10px"><button class="btn sm on" data-mat="${esc(FILT.mat)}">${esc(emoMat(FILT.mat))} ${esc(nomMat(FILT.mat))} ✕</button></div>`; }
 </script>
 </body>
 </html>
