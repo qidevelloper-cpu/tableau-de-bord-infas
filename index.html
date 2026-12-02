@@ -3038,7 +3038,7 @@ VIEWS.auxiliaires = ()=>{
       <div><label class="lbl" for="auxcpC">Chronomètre (minutes)</label><input class="field" id="auxcpC" type="number" min="1" max="600" value="${esc(AC.chrono||'')}" placeholder="Sans" style="max-width:130px"></div>
       <div><label class="lbl" for="auxcpD">Date limite (facultatif)</label><input class="field" id="auxcpD" type="datetime-local" value="${esc(AC.dl||'')}"></div></div>
     <div style="margin-top:10px"><span class="lbl">Accès</span><div class="chips" style="margin-top:6px">${Object.entries(CP_MODES).map(([k,v])=>`<button class="chip ${AC.mode===k?'on':''}" data-auxcpm="${k}" title="${esc(v[1])}">${v[0]}</button>`).join('')}</div></div>
-    <label class="row" style="gap:8px;margin-top:10px;cursor:pointer"><input type="checkbox" id="auxcpR" ${AC.recompo?'checked':''} style="width:18px;height:18px"><span>🔄 Recomposer plusieurs fois</span></label>
+    <label class="row" style="gap:8px;margin-top:10px;cursor:pointer"><input type="checkbox" id="auxcpR" ${AC.recompo!==false?'checked':''} style="width:18px;height:18px"><span>🔄 Recomposer plusieurs fois</span></label>
     <div style="margin-top:12px"><button class="btn pri" id="auxcpGo" ${ids.length?'':'disabled'}>${ic('plus')}Créer le lien de compo de ce sujet</button></div>
     ${cps.length?`<div style="margin-top:16px"><b>Compositions des auxiliaires</b>${cps.map(c=>`<div class="coderow"><div class="cc" style="flex:1 1 260px;min-width:0"><div><b>${esc(c.titre||c.sujet_titre||'')}</b> ${c.actif?'':'<span class="pill">close</span>'}</div><small>${esc(c.sujet_titre||'')} · ${c.copies||0} copie${(c.copies||0)>1?'s':''} · <code>${esc(c.code)}</code></small></div>
       <div class="row wrap" style="gap:6px"><button class="btn sm" data-auxcpcopy="${esc(c.code)}">📋 Copier le lien</button><button class="btn sm wa" data-auxcpwa="${esc(c.code)}">💬 WhatsApp</button><button class="btn sm" data-auxcpvoir="${esc(c.code)}">📊 Résultats</button></div></div>`).join('')}</div>`:''}</div>`;
@@ -3073,7 +3073,7 @@ AFTER.auxiliaires = ()=>{
     const chrono = AC.chrono ? Math.round(+AC.chrono) : null; if(chrono!=null && !(chrono>=1&&chrono<=600)){ toast('Chronomètre : entre 1 et 600 minutes.'); return; }
     const dl = AC.dl ? new Date(AC.dl) : null; if(dl && !(dl>new Date())){ toast('La date limite doit être dans le futur.'); return; }
     const args = {p_titre:String(AC.titre||st).trim().toLocaleUpperCase('fr-FR').slice(0,120), p_mid:m.id, p_k:k, p_sujet_titre:st, p_mode:AC.mode||'gratuit', p_chrono_min:chrono, p_date_limite:dl?dl.toISOString():null};
-    if(AC.recompo) args.p_recompo = true;
+    if(AC.recompo!==false) args.p_recompo = true;
     go2.disabled = true;
     try{ const {data,error} = await SB.rpc('compo_creer', args); if(error) throw error; if(!data||!data.ok) throw new Error('Création refusée ('+(data&&data.raison||'?')+').');
       audit('Composition auxiliaire créée', st+' · '+data.code); UI.auxCp = {mode:AC.mode}; await chargerCompos(); render();
@@ -3997,7 +3997,7 @@ function cpgFormHTML(cat){
       <div><label class="lbl" for="cpgdl">Date limite (facultatif)</label><input class="field" id="cpgdl" type="datetime-local" value="${esc(g.dl||'')}"></div>
     </div>
     <div style="margin-top:12px"><span class="lbl">Accès</span><div class="chips" style="margin-top:6px">${Object.entries(CP_MODES).map(([k,v])=>`<button class="chip ${(g.mode||'gratuit')===k?'on':''}" data-cpgmode="${k}" title="${esc(v[1])}">${v[0]}</button>`).join('')}</div></div>
-    <label class="row" style="gap:8px;margin-top:12px;cursor:pointer"><input type="checkbox" id="cpgrecomp" ${g.recompo?'checked':''} style="width:18px;height:18px"><span>🔄 Recomposer plusieurs fois</span></label>
+    <label class="row" style="gap:8px;margin-top:12px;cursor:pointer"><input type="checkbox" id="cpgrecomp" ${g.recompo!==false?'checked':''} style="width:18px;height:18px"><span>🔄 Recomposer plusieurs fois</span></label>
     <div style="margin-top:12px"><button class="btn pri" id="cpggo" ${nsel?'':'disabled'}>${ic('plus')}${nsel?`Créer ${nsel>1?'les '+nsel+' liens':'le lien'} du groupe`:'Cochez les sujets du groupe'}</button></div>
     ${CP_GNEUF?(()=>{ const G=cpgGroupes().find(x=>x.nom===CP_GNEUF.nom); return G?`<div class="codesneufs" style="margin-top:14px"><b>Groupe « ${esc(G.nom)} » créé : ${G.L.length} lien${G.L.length>1?'s':''}</b><textarea class="field" readonly rows="8" style="margin-top:8px" onclick="this.select()">${esc(cpgTexte(G.nom,G.L))}</textarea>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-cpgcopy="${esc(G.nom)}">📋 Copier le message</button><button class="btn sm wa" data-cpgwa="${esc(G.nom)}">💬 WhatsApp</button></div></div>`:''; })():''}
@@ -4038,7 +4038,7 @@ function cpgBind(){
       { const {error}=await SB.rpc('compo_grouper',{p_code:'-',p_groupe:null,p_libelle:null,p_ordre:null}); if(error) throw new Error(/function|PGRST|404|schema/i.test(String(error.message||error))?'Collez d’abord supabase/compos/3_groupes_liens.sql dans Supabase (SQL Editor → Run).':frErr(error)); }
       let i=0; for(const k of ks){ const s=m.sujets.find(x=>x.k===k)||{}, lib=String(g.sel[k]).trim();
         const args={p_titre:lib.toLocaleUpperCase('fr-FR').slice(0,120), p_mid:m.id, p_k:k, p_sujet_titre:s.t||'', p_mode:g.mode||'gratuit', p_chrono_min:chrono, p_date_limite:dl?dl.toISOString():null};
-        if(g.recompo) args.p_recompo=true;
+        if(g.recompo!==false) args.p_recompo=true;
         const {data,error}=await SB.rpc('compo_creer',args); if(error) throw error; if(!data||!data.ok) throw new Error('Création refusée ('+(data&&data.raison||'?')+').');
         const r=await SB.rpc('compo_grouper',{p_code:data.code,p_groupe:nom,p_libelle:(pre?pre+' ':'')+lib,p_ordre:i++}); if(r.error) throw r.error;
         $('#cpggo').textContent='Création… '+i+'/'+ks.length; }
@@ -4065,7 +4065,7 @@ VIEWS.compos = ()=>{
     </div>
     <div style="margin-top:12px"><span class="lbl">Accès</span><div class="chips" style="margin-top:6px">${Object.entries(CP_MODES).map(([k,v])=>`<button class="chip ${(f.mode||'gratuit')===k?'on':''}" data-cpmode="${k}" title="${esc(v[1])}">${v[0]}</button>`).join('')}</div>
       <p class="sub" style="margin-top:6px">${esc(CP_MODES[f.mode||'gratuit'][1])}. La gratuité ne vaut que pour ce sujet.</p></div>
-    <label class="row" style="gap:8px;margin-top:12px;cursor:pointer;padding:10px 12px;border-radius:12px;background:var(--soft,#f4f2fb)"><input type="checkbox" id="cprecomp" ${f.recompo?'checked':''} style="width:18px;height:18px"><span>🔄 <b>Recomposer plusieurs fois</b> : les élèves peuvent refaire la compo avec le même lien ; chaque copie est enregistrée (la moyenne compte la 1re copie). <span class="cnote">Réglable ensuite sur la compo.</span></span></label>
+    <label class="row" style="gap:8px;margin-top:12px;cursor:pointer;padding:10px 12px;border-radius:12px;background:var(--soft,#f4f2fb)"><input type="checkbox" id="cprecomp" ${f.recompo!==false?'checked':''} style="width:18px;height:18px"><span>🔄 <b>Recomposer plusieurs fois</b> : les élèves peuvent refaire la compo avec le même lien ; chaque copie est enregistrée (la moyenne compte la 1re copie). <span class="cnote">Réglable ensuite sur la compo.</span></span></label>
     <div style="margin-top:12px"><button class="btn pri" id="cpgo">${ic('plus')}Créer le lien</button></div>
     ${CP_NEUF?`<div class="codesneufs" style="margin-top:14px"><b>Lien créé :</b> <span class="code big">${esc(CP_NEUF.code)}</span>
       <div class="field" style="margin-top:8px;word-break:break-all;user-select:all">${esc(cpLien(CP_NEUF.code))}</div>
@@ -4112,7 +4112,7 @@ AFTER.compos = ()=>{
     const dl=f.dl?new Date(f.dl):null; if(dl&&!(dl>new Date())){ toast('La date limite doit être dans le futur.'); return; }
     $('#cpgo').disabled=true;
     try{ const args={p_titre:((f.titre||'').trim()||cpTitreSujet(s.t?s:{k},cpCoursNom(m))), p_mid:m.id, p_k:k, p_sujet_titre:s.t||'', p_mode:f.mode||'gratuit', p_chrono_min:chrono, p_date_limite:dl?dl.toISOString():null};
-      if(f.recompo) args.p_recompo=true;
+      if(f.recompo!==false) args.p_recompo=true;
       const {data,error}=await SB.rpc('compo_creer',args); if(error){ if(f.recompo && /function|PGRST|404|schema/i.test(String(error.message||error))) throw new Error('Collez d’abord supabase/compos/2_recomposer.sql dans Supabase (option « Recomposer »).'); throw error; } if(!data||!data.ok) throw new Error('Création refusée ('+(data&&data.raison||'?')+').');
       CP_NEUF={code:data.code, titre:args.p_titre, mid:m.id, k, sujet_titre:args.p_sujet_titre, mode:args.p_mode, chrono_min:chrono, date_limite:args.p_date_limite, recompo:!!f.recompo};
       f.titreMain=false;
