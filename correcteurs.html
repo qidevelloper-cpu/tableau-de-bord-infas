@@ -162,6 +162,16 @@ details.xpl .expl{border-radius:0 0 14px 14px;background:#EEF6FF;border:2px soli
 .offp{font-size:12px;font-weight:700;color:#B42318;background:#FDECEC;border-radius:99px;padding:2px 8px}
 #outilf{position:fixed;inset:0;z-index:70;width:100%;height:100%;border:0;background:transparent;display:none}
 #outilx{position:fixed;top:10px;right:10px;z-index:71;display:none}
+.pth{display:flex;align-items:center;gap:8px;margin:18px 2px 4px;font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.4px;text-transform:uppercase;color:var(--violet-ink)}
+.pth.autre{color:var(--muted);margin-top:26px;border-top:1.5px dashed var(--line);padding-top:16px}
+.st.ok{background:#E5F6EE;color:#0D6B45}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}.kpi div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}.kpi b{display:block;font-size:22px}.kpi small{color:var(--muted);font-weight:600}
+.avr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;font-size:14px}.avr div{border-radius:10px;padding:8px 10px}.avr .a{background:#FDECEC;color:#8A1F1F}.avr .b{background:#E5F6EE;color:#0D5C3D}.avr b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}
+.offi{margin:10px 0 0;padding:9px 11px;border-radius:12px;background:#FFF4E0;color:#7A4A00;font-size:14px;line-height:1.45}.offi.sig{background:var(--soft);color:var(--ink)}.offi.blq{background:#EEEAF6;color:#3F3760}.offi.att{background:#E0F2FE;color:#075985}
+.basb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.basb .btn{min-height:46px}
+.wag{width:100%;min-height:50px;background:#25D366!important;border-color:#25D366!important;color:#fff!important;font-weight:800}
+.prof{display:grid;gap:10px;margin:14px 0}.prof button{display:flex;gap:12px;align-items:center;text-align:left;padding:16px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.prof button.on{border-color:var(--violet);background:var(--soft)}.prof .e{font-size:34px}.prof b{font-size:17px;display:block}.prof small{color:var(--muted)}
+.dmd{position:fixed;inset:0;background:rgba(20,16,40,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}.dmd .sh{background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:88vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -224,6 +234,7 @@ async function entrer(){
   if(error) return /correcteur_moi|function|schema/i.test(error.message) ? vue('<div class="card"><p class="msg bad">L’espace des correcteurs n’est pas encore activé.</p></div>') : erreur(error, entrer);
   MOI = data; $('#out').hidden = false; $('#menu').hidden = !(MOI.correcteur || MOI.admin); $('#qui').textContent = ' · ' + (MOI.nom || MOI.email);
   if(!MOI.correcteur && !MOI.admin) return vue(`<div class="card"><h2>Compte pas encore dans l’équipe</h2><p>Le compte <b>${esc(MOI.email)}</b> est connecté, mais il n’est pas (ou plus) dans l’équipe de correction. Demande à Daniel de l’ajouter, puis recharge cette page.</p><button class="btn" onclick="location.reload()">Recharger</button></div>`);
+  if(MOI.correcteur && !MOI.admin && 'filiere' in MOI && !MOI.filiere){ let lp = null; try{ lp = localStorage.getItem('ri_corr_prof'); }catch(e){} if(lp) profil(lp, true); else return choisirProfil(true); }
   chargerAppli(); await dossiers(); if(ALERTE.perm==='granted') abonner();
 }
 async function dossiers(){
@@ -233,14 +244,14 @@ async function dossiers(){
   if(LIEN){ const d = D.L.find(x=>x.qid===LIEN); RUB = 'signales'; ONG = d && monAvis(d) && !monAvis(d).renvoye ? 'fait' : 'afaire'; FILT = {fil:'tous', mat:'', tri:'recent', libres:false};
     if(d) OUV = LIEN; rendre(); const c = document.getElementById('f-'+LIEN); if(c) c.scrollIntoView({block:'start'}); else toast('Cette fiche est déjà traitée.'); LIEN = null; }
   else rendre();
-  verifierNumeros(); alerter(); chargerEquipe();
+  verifierNumeros(); alerter(); chargerEquipe(); chargerTR(); envoyerFilieres();
 }
 /* l'appli des élèves, chargée en arrière-plan : texte, propositions et réponse actuelle de chaque question */
 function chargerAppli(){ if(QETAT) return; QETAT = 'charge';
   const f = document.createElement('iframe'); f.setAttribute('aria-hidden','true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;left:-9999px;top:0;width:400px;height:800px;border:0;visibility:hidden';
   f.src = SITE + (SITE.includes('?')?'&':'?') + 'lecture=1'; document.body.appendChild(f); const t0 = Date.now();
   const tick = ()=>{ let w = null; try{ w = f.contentWindow; void w.document; }catch(e){ QETAT = 'err'; rendre(); return; }
-    try{ if(w && w.PORTAIL_READY && w.eval('typeof QI')==='object'){ W = w; QETAT = 'ok'; chargerMatieres().then(()=>{ rendre(); verifierNumeros(); if(RUB==='desactivees') ouvrirRubrique(); }); return; } }catch(e){}
+    try{ if(w && w.PORTAIL_READY && w.eval('typeof QI')==='object'){ W = w; QETAT = 'ok'; chargerMatieres().then(()=>{ rendre(); verifierNumeros(); envoyerFilieres(); if(RUB==='desactivees') ouvrirRubrique(); }); return; } }catch(e){}
     if(Date.now()-t0 > 120e3){ QETAT = 'err'; rendre(); return; } setTimeout(tick, 500); };
   setTimeout(tick, 800); }
 async function chargerMatieres(L){ const M = [...new Set((L || D.L.map(d=>d.mat)).filter(Boolean))]; if(!W || !M.length) return;
@@ -274,7 +285,7 @@ const RUBS = [
   ['suspects', '🔎', 'Corrigés à vérifier', 'La plupart des élèves choisissent une autre réponse que le corrigé.'],
   ['doublons', '🧭', 'Questions identiques, réponses différentes', 'Même énoncé, mêmes propositions, mais pas la même bonne réponse.'],
   ['desactivees', '🙈', 'Questions désactivées', 'Retirées de l’appli des élèves : vérifie-les pour qu’on les corrige et les remette.']];
-const desactivees = () => { if(QETAT!=='ok') return []; try{ return W.eval('Object.keys(QI).filter(id=>QI[id]&&QI[id].off)') || []; }catch(e){ return []; } };
+const desactivees = () => { if(QETAT!=='ok') return []; try{ return W.eval('Object.keys(QI).filter(id=>QI[id]&&QI[id].off&&!QI[id].sup)') || []; }catch(e){ return []; } };
 const sansAvis = L => L.filter(d=>!monAvis(d)).length;
 function compte(r){ if(r==='signales') return sansAvis(D.L); if(r==='sujets') return sujetsSignales().length; if(r==='suspects') return SUS ? sansAvis(listeSuspects()) : '';
   if(r==='doublons') return DBL ? DBL.length : ''; if(r==='desactivees') return QETAT==='ok' ? desactivees().length : ''; return ''; }
@@ -288,7 +299,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape') menu(false); });
 async function ouvrirRubrique(){ rendre(); window.scrollTo({top:0});
   if(RUB==='suspects' && SUS===null) await chargerSuspects();
   if(RUB==='doublons' && DBL===null) await chargerDoublons();
-  if(RUB==='desactivees' && QETAT==='ok'){ const L = desactivees(); await chargerMatieres(L.map(x=>String(x).split('.')[0])); await chargerAvis(L); rendre(); } }
+  if(RUB==='desactivees' && QETAT==='ok'){ const L = desactivees(); await chargerMatieres(L.map(x=>String(x).split('.')[0])); await Promise.all([chargerAvis(L), chargerDI(L)]); rendre(); } }
 async function chargerSuspects(){ const {data, error} = await rpc('corriges_suspects_equipe', {p_min:10, p_part:0.6});
   SUS = error ? [] : (data||[]); if(error) toast('Corrigés à vérifier : '+error.message);
   await chargerMatieres(SUS.map(x=>String(x.qid).split('.')[0])); await chargerAvis(SUS.map(x=>x.qid)); rendre(); }
@@ -312,12 +323,15 @@ const nomMat = m => { try{ return (W && W.eval('(MAT.find(x=>x.id==='+JSON.strin
 const filDe = d => { const m = String((question(d.qid)||{}).m || d.mat || d.qid.split('.')[0]);
   if(/^xaux/i.test(m)) return ['AUX']; try{ const f = W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).fil'); return Array.isArray(f) && f.length ? f : ['IDE','SF']; }catch(e){ return ['IDE','SF']; } };
 const matDe = d => String((question(d.qid)||{}).m || d.mat || d.qid.split('.')[0]);
-const statut = d => { const m = monAvis(d); if(m && m.renvoye) return ['r','↩️ Renvoyé']; if(m && m.decision!=='passe') return ['v', D.pub==='admins' ? '📨 Envoyée · en attente de validation' : '📨 Envoyée'];
+const statut = d => { const m = monAvis(d); if(m && m.renvoye) return ['r','↩️ Renvoyé']; const tr = TR[d.qid];
+  if(m && m.decision!=='passe') return ['v', tr || D.pub==='admins' ? '⏳ En attente de validation' : '👥 En attente d’un 2e avis'];
+  if(tr) return ['p', '⏳ En attente de validation'];
   if((d.avis||[]).some(a=>a.decision!=='passe')) return ['v', D.pub==='admins' ? 'En attente de validation' : 'Avec avis']; return ['n','Nouveau']; };
-function filtrer(L){ let R = L.filter(d=>(FILT.fil==='tous' || filDe(d).includes(FILT.fil)) && (!FILT.mat || matDe(d)===FILT.mat) && (!FILT.libres || !d.prise || d.prise.moi));
+function filtrer(L){ let R = L.filter(d=>!supprimee(d.qid) && (FILT.fil==='tous' || filDe(d).includes(FILT.fil)) && (!FILT.mat || matDe(d)===FILT.mat) && (!FILT.libres || !d.prise || d.prise.moi));
   return FILT.tri==='ancien' ? R.slice().sort((a,b)=>String(a.premier||a.dernier||'').localeCompare(String(b.premier||b.dernier||''))) : R; }
 function filtresHTML(L){ const M = [...new Set(L.map(matDe))].sort((a,b)=>nomMat(a).localeCompare(nomMat(b)));
-  return `<div class="chips">${[['tous','Toutes'],['IDE','IDE'],['SF','SF'],['AUX','Auxiliaires']].map(([k,t])=>`<button class="btn sm ${FILT.fil===k?'on':''}" data-fil="${k}">${t}</button>`).join('')}</div>
+  return `<div class="chips">${PROFILS.map(([k,e,t])=>`<button class="btn sm ${prof()===k?'on':''}" data-prof="${k}">${e} ${t}</button>`).join('')}</div>`
+    + `<div class="chips">${[['tous','Toutes'],['IDE','IDE'],['SF','SF'],['AUX','Auxiliaires']].map(([k,t])=>`<button class="btn sm ${FILT.fil===k?'on':''}" data-fil="${k}">${t}</button>`).join('')}</div>
     <div class="chips"><button class="btn sm ${FILT.tri==='ancien'?'on':''}" data-tri="1">${FILT.tri==='ancien'?'Plus anciennes d’abord':'Plus récentes d’abord'}</button></div>`; }
 /* questions classées par matière : grand titre en majuscules + nombre */
 const emoMat = m => { try{ return (W && W.eval('(MAT.find(x=>x.id==='+JSON.stringify(m)+')||{}).emo||""')) || '📚'; }catch(e){ return '📚'; } };
@@ -348,13 +362,13 @@ function contenu(){
   }
   if(RUB==='desactivees'){
     if(QETAT!=='ok') return vide('⏳ Chargement des questions de l’appli…');
-    const L = desactivees().filter(id=>{ const d = {qid:id, mat:String(id).split('.')[0]}; return (FILT.fil==='tous' || filDe(d).includes(FILT.fil)) && (!FILT.mat || matDe(d)===FILT.mat); });
-    return L.length ? `<div class="row" style="margin:0 0 10px"><button class="btn sm" id="offwa" style="background:#25d366;border-color:#25d366;color:#fff">💬 Partager la liste</button></div>` + parMatiere(L.slice(0, LIM).map(id=>pseudo(id)), carte, 'désactivée') + plus(L.length) : vide('✅ Aucune question désactivée pour l’instant.');
+    const L = trierProfil(desactivees().map(id=>({qid:id, mat:String(id).split('.')[0]}))).map(d=>d.qid).filter(id=>{ const d = {qid:id, mat:String(id).split('.')[0]}; return (FILT.fil==='tous' || filDe(d).includes(FILT.fil)) && (!FILT.mat || matDe(d)===FILT.mat); });
+    return L.length ? `<div class="row" style="margin:0 0 10px"><button class="btn sm" id="offwa" style="background:#25d366;border-color:#25d366;color:#fff">💬 Partager la liste</button></div>` + pourToi(L.slice(0, LIM).map(id=>pseudo(id)), carte, 'désactivée') + plus(L.length) : vide('✅ Aucune question désactivée pour l’instant.');
   }
   const ren = d => { const m = monAvis(d); return m && m.renvoye; };
   const af = filtrer(D.L.filter(d=>!monAvis(d) || ren(d))), fait = filtrer(D.L.filter(d=>monAvis(d) && !ren(d))), L = ONG==='afaire' ? af : fait;
-  return `<div class="tabs"><button class="btn sm ${ONG==='afaire'?'on':''}" data-ong="afaire">À vérifier · ${af.length}</button><button class="btn sm ${ONG==='fait'?'on':''}" data-ong="fait">Mes avis donnés · ${fait.length}</button></div>`
-    + (L.length ? parMatiere(L, carte) : vide(ONG==='afaire'?'🎉 Rien à vérifier pour l’instant. Merci !':'Aucun avis donné pour l’instant.'));
+  return `<div class="tabs"><button class="btn sm ${ONG==='afaire'?'on':''}" data-ong="afaire">À vérifier · ${af.length}</button><button class="btn sm ${ONG==='fait'?'on':''}" data-ong="fait">Mes avis donnés · ${fait.length}</button><button class="btn sm ${ONG==='pub'?'on':''}" data-ong="pub">✅ Publiées${PUB?' · '+PUB.length:''}</button></div>`
+    + (ONG==='pub' ? publiees() : L.length ? pourToi(L, carte) : vide(ONG==='afaire'?'🎉 Rien à vérifier pour l’instant. Merci !':'Aucun avis donné pour l’instant.'));
 }
 const plus = n => n > LIM ? `<button class="btn" id="plus" style="width:100%">Voir plus (${n-LIM} de plus)</button>` : '';
 function rendre(){
@@ -362,10 +376,14 @@ function rendre(){
   const R = RUBS.find(x=>x[0]===RUB);
   vue(`${MOI && MOI.admin ? '<p class="msg">Tu es connecté en administrateur : ton avis publie la correction tout de suite.</p>' : ''}
     <div class="row" style="margin:4px 0 6px;align-items:flex-end"><h1 class="titre" style="flex:1">${R[1]} ${R[2]}</h1><button class="btn sm" id="maj" aria-label="Actualiser">↻</button>${ALERTE.dispo && ALERTE.perm!=='granted' ? `<button class="btn sm" id="alon">🔔 ${ALERTE.perm==='denied'?'Alertes bloquées':'Activer les alertes'}</button>` : ''}</div>
-    <p class="muted small" style="margin:0 0 10px">${R[3]} Vérifie avec ton cours : ${D.pub==='admins' ? 'Daniel valide chaque proposition avant de la publier.' : D.req+' avis identiques publient la correction ; si les avis diffèrent, Daniel tranche.'} Toute l’équipe peut proposer une réponse pour la même question. <a href="#" id="voirmenu">☰ Autres rubriques</a></p>
+    <p class="muted small" style="margin:0 0 10px">${R[3]} Vérifie avec ton cours : ${D.pub==='admins' ? 'Chaque proposition est validée avant publication.' : D.req+' avis identiques publient la correction ; si les avis diffèrent, la question est vérifiée avant publication.'} Toute l’équipe peut proposer une réponse pour la même question. <a href="#" id="voirmenu">☰ Autres rubriques</a></p>
     ${QETAT==='charge' ? '<p class="muted small">⏳ Chargement des questions de l’appli…</p>' : QETAT==='err' ? '<p class="msg bad">Impossible de charger l’appli des élèves : les questions s’afficheront avec le texte envoyé par les élèves.</p>' : ''}
     ${['signales','desactivees'].includes(RUB) ? haut() : ''}${contenu()}`);
-  document.querySelectorAll('[data-ong]').forEach(b=>b.onclick=()=>{ ONG = b.dataset.ong; OUV = null; rendre(); });
+  document.querySelectorAll('[data-ong]').forEach(b=>b.onclick=()=>{ ONG = b.dataset.ong; OUV = null; rendre(); if(ONG==='pub') chargerPub(); });
+  document.querySelectorAll('[data-prof]').forEach(b=>b.onclick=()=>profil(b.dataset.prof));
+  const pc = $('#profch'); if(pc) pc.onclick = ()=>choisirProfil(false);
+  document.querySelectorAll('[data-reac]').forEach(b=>b.onclick=()=>demander(b.dataset.reac, 'reactivation'));
+  document.querySelectorAll('[data-supp]').forEach(b=>b.onclick=()=>demander(b.dataset.supp, 'suppression'));
   document.querySelectorAll('[data-fil]').forEach(b=>b.onclick=()=>{ FILT.fil = b.dataset.fil; rendre(); });
   const fm = $('#fmat'); if(fm) fm.onchange = ()=>{ FILT.mat = fm.value; rendre(); };
   document.querySelectorAll('[data-mat]').forEach(b=>b.onclick=e=>{ e.preventDefault(); FILT.mat = FILT.mat===b.dataset.mat ? '' : b.dataset.mat; OUV = null; rendre(); allerMatiere(); });
@@ -400,6 +418,7 @@ function rendre(){
     const p = q && q.t==='vf' ? {v:v[0]} : v.length>1 ? {am:v.sort((a,b)=>a-b)} : {a:v[0]};
     const x = f.querySelector('[name=x]').value.trim(), so = String((f.querySelector('[name=srct]')||{}).value||'').trim();
     if(x || so) p.x = (x ? x : '') + (so ? (x ? '\n' : '') + 'Source : ' + so.slice(0,160) : '');
+    if(q && ['qcm','vf'].includes(q.t)) p.av = q.t==='vf' ? {v:q.v?1:0} : Array.isArray(q.am) && q.am.length>1 ? {am:q.am} : {a:q.a};
     const s = f.querySelector('[name=src]:checked'); if(s && s.value) p.src = s.value; const mp = MAPH[qid]; if(!p.src && mp && mp.u) p.srcu = mp.u;
     if(p.src){ b.disabled = true; b.textContent = '📷 Envoi de la photo…'; const u = await copiePublique(p.src, qid); if(u) p.srcu = u; else toast('La photo n’a pas pu être copiée : ton avis part sans elle.'); }
     envoyer(qid, 'juste', p); });
@@ -429,7 +448,7 @@ function carte(d){
         return `<div class="eqp ${i?'alt':''}"><h4>${g.decision==='rejet'?'👍 La question est juste':'✏️ '+esc(repTxt(g.prop, q))}</h4><div class="w">${esc(g.noms.join(', '))}</div>${g.prop.x?`<div class="x">${esc(g.prop.x)}</div>`:''}
           ${mien ? '<div class="w" style="margin-top:6px">C’est ta proposition.</div>' : `<div class="votes"><button class="btn sm ${V.moi===1?'on':''}" data-vote="1" data-vq="${esc(d.qid)}" data-vs="${esc(g.sig)}">👍 ${V.p}</button><button class="btn sm ${V.moi===-1?'on':''}" data-vote="-1" data-vq="${esc(d.qid)}" data-vs="${esc(g.sig)}">👎 ${V.n}</button></div>`}</div>`; }).join('')}
         ${vx.map(n=>`<div class="vxmini">🎙️ ${esc(n.nom)}${n.duree?' · '+vxcDuree(n.duree):''}<audio controls preload="none" data-vxe="${esc(n.id)}"></audio></div>`).join('')}
-        <button class="btn wa" style="width:100%;margin-top:10px;min-height:48px" data-wag="${esc(d.qid)}">💬 Discuter sur le groupe</button>` : '');
+        ` : '');
   return `<div class="card fiche" id="f-${esc(d.qid)}">
     <div class="row" style="align-items:center"><span class="mat">${esc(nomMat(q ? q.m : d.mat))}</span><span style="flex:1"></span><span class="st ${S[0]}">${S[1]}</span></div>
     <div class="row" style="margin-top:6px">${d.origine==='avis'?'<span class="pill">💬 proposée par l’équipe</span>':''}${d.eleves?`<span class="pill">⚑ ${d.eleves} élève${d.eleves>1?'s':''}</span>`:''}${d.suspect?`<span class="pill red">${Math.round(d.suspect.part*100)} % ont choisi ${esc(lettres(d.suspect.top))}</span>`:''}${G.length>1&&voir?'<span class="pill amber">avis différents</span>':''}${d.mise?'<span class="pill red">retirée de l’appli en attendant</span>':''}</div>
@@ -442,9 +461,11 @@ function carte(d){
     ${m && m.renvoye && d.renvoi ? `<p class="msg small" style="background:#FCE7F3;color:#9D174D">↩️ Daniel te renvoie ta proposition${d.renvoi.c?' : « '+esc(d.renvoi.c)+' »':''}. Corrige-la puis renvoie-la.</p>` : ''}
     ${equipe}
     ${q && W ? (()=>{ const sj = sujetDe(d.qid); return sj ? `<button class="sujetb ${q.off?'off':''}" data-sujet="${esc(d.qid)}">📄 Ouvrir le sujet complet <small>${esc(sj.t)} · ${sj.ids.length} question${sj.ids.length>1?'s':''}</small></button>` : ''; })() : ''}
-    ${ouvert ? formulaire(d, q, ph)
+    ${DI[d.qid] || (q && q.off) || DEM[d.qid+'|suppression'] ? offInfos(d.qid, q) : ''}
+    ${bloquee(d.qid) ? '' : ouvert ? formulaire(d, q, ph)
       : `<div class="row" style="margin-top:14px"><button class="btn" style="min-height:50px" data-juste="${esc(d.qid)}">👍 Juste</button><button class="btn pri" style="flex:1;min-height:50px" data-faux="${esc(d.qid)}" ${q && !['qcm','vf'].includes(q.t)?'disabled title="Question ouverte : Daniel la corrige"':''}>✏️ Proposer</button><button class="btn wa" style="min-height:50px" data-wa="${esc(d.qid)}" aria-label="Partager sur WhatsApp">💬</button></div>
         <div class="row" style="margin-top:6px"><button class="btn sm" data-passe="${esc(d.qid)}">⏭️ Je ne sais pas</button></div>`}
+    ${bas(d, q)}
   </div>`;
 }
 function formulaire(d, q, ph){
@@ -485,11 +506,7 @@ async function voter(qid, sig, v){ const V = ((VOTES[qid] = VOTES[qid] || {})[si
   if(V.moi===1) V.p--; if(V.moi===-1) V.n--; V.moi = nv; if(nv===1) V.p++; if(nv===-1) V.n++; rendre(); }
 async function ecouterEquipe(a){ const n = Object.values(VXE).flat().find(x=>x.id===a.dataset.vxe); if(!n || a.src) return;
   try{ const {data} = await SB.storage.from('notes-vocales-attente').createSignedUrl(n.chemin, 3600); if(data && data.signedUrl) a.src = data.signedUrl; }catch(e){} }
-function discuter(qid){ const d = D.L.find(x=>x.qid===qid), q = question(qid); if(!d) return;
-  const G = groupes(d), lien = location.href.split('#')[0].split('?')[0] + '#d=' + encodeURIComponent(qid);
-  const L = G.map(g=>{ const V = ((VOTES[qid]||{})[g.sig]) || {p:0, n:0}; return `• ${g.decision==='rejet' ? 'La question est juste' : repTxt(g.prop, q)} (${g.noms.join(', ')}) 👍 ${V.p} · 👎 ${V.n}`; }).join('\n');
-  const t = `🩺 Révision INFAS · on en discute ?\n📚 ${nomMat(q ? q.m : d.mat).toUpperCase()}\n❓ ${String(q ? q.q : '').replace(/\s+/g,' ').slice(0,160)}\n✓ Appli : ${q ? repActuelle(q) : '?'}\n\n👥 Propositions :\n${L || '—'}\n\n👉 ${lien}`;
-  window.open('https://wa.me/?text='+encodeURIComponent(t), '_blank', 'noopener'); }
+/* discuter : voir « partage dans le groupe » plus bas (02/12/2026) */
 /* ---------- en haut : calculatrice, Lund-Browder, choix de la matière, signalées / désactivées ---------- */
 function haut(){
   const off = QETAT==='ok' ? desactivees() : [], C = {};
@@ -568,10 +585,10 @@ async function maPhoto(qid, f){ if(!f) return; if(!/^image\//.test(f.type)) retu
   rendre(); }
 async function envoyer(qid, decision, prop){
   const {data, error} = await rpc('donner_avis', {p_qid:qid, p_decision:decision, p_prop:prop});
-  if(error) return toast(reseau(error) ? '📶 Connexion trop faible : ton avis n’est pas parti, réessaie.' : 'Erreur : '+error.message); if(!data || !data.ok) return toast('Avis refusé : vérifie ta réponse.');
+  if(error) return toast(reseau(error) ? '📶 Connexion trop faible : ton avis n’est pas parti, réessaie.' : 'Erreur : '+error.message); if(!data || !data.ok) return toast(data && data.raison==='supprimee' ? 'Cette question a été retirée de l’appli.' : 'Avis refusé : vérifie ta réponse.');
   brouillonEffacer(qid); delete MAPH[qid];
   if(RUB==='suspects' || RUB==='doublons') await chargerAvis([qid]);
-  OUV = null; toast(data.etat==='publie' ? '✅ Correction publiée chez tous les élèves. Merci !' : data.etat==='confirme' ? '✅ Question confirmée. Merci !' : decision==='passe' ? 'Noté.' : data.etat==='a_valider' ? '📨 Proposition envoyée : Daniel la valide avant publication. Merci !' : 'Avis enregistré ('+(data.n||1)+' / '+(data.requis||D.req)+').');
+  OUV = null; toast(data.etat==='publie' ? '✅ Correction publiée chez tous les élèves. Merci !' : data.etat==='confirme' ? '✅ Question confirmée. Merci !' : decision==='passe' ? 'Noté.' : data.etat==='a_valider' ? '⏳ Proposition envoyée : elle est vérifiée avant publication. Merci !' : data.etat==='attente_2e' ? '👥 Proposition envoyée : publiée dès qu’un autre correcteur propose la même réponse.' : data.raison==='supprimee' ? 'Cette question a été retirée de l’appli.' : 'Avis enregistré ('+(data.n||1)+' / '+(data.requis||D.req)+').');
   dossiers();
 }
 /* ---------- alertes : nouvelles questions à vérifier ----------
@@ -660,6 +677,100 @@ function vxcZone(qid, z){ const st = VXC[qid] = VXC[qid] || {};
 /* le volet se construit quand on l'ouvre (les fiches sont redessinées souvent) */
 document.addEventListener('toggle', e=>{ const d = e.target; if(!(d instanceof HTMLDetailsElement) || !d.classList.contains('vxc') || !d.open) return;
   const z = d.querySelector('.vxz'); if(z && !z.dataset.ok){ z.dataset.ok = 1; vxcZone(d.dataset.vxq, z); } }, true);
+
+/* ====================== délégation des corrections (02/12/2026, supabase/correcteurs/7_delegation.sql) ======================
+   filière du correcteur (« ⭐ Pour toi » d'abord), onglet « ✅ Publiées », questions désactivées (réactivation, suppression,
+   bloquées), partage d'une question dans le groupe WhatsApp (elle passe « en attente de validation »). */
+let TR = {}, DI = {}, PUB = null; const DEM = {}, FILENV = new Set();
+const PROFILS = [['sf','🤰','Sage-femme','Gynéco-obstétrique, SSR / PF, Pédiatrie, Santé publique, questions SF'],['ide','🩺','Infirmier(e)','Médecine, Chirurgie, Pédiatrie, Santé publique… (IDE)'],['tous','👥','Les deux','Aucun ordre : toutes les questions ensemble']];
+const prof = () => (MOI && MOI.filiere) || (()=>{ try{ return localStorage.getItem('ri_corr_prof'); }catch(e){ return null; } })() || 'tous';
+function supprimee(qid){ try{ return !!(W && W.eval('!!(QI['+JSON.stringify(qid)+']||{}).sup')); }catch(e){ return false; } }
+/* filière d'une question : sf | ide | ide_sf | aux (null : appli pas encore chargée) */
+function filProfil(d){ if(!W) return null; const f = filDe(d); if(f.length===1 && f[0]==='AUX') return 'aux';
+  const sj = sujetDe(d.qid), t = nomMat(matDe(d)) + ' ' + (sj ? sj.t : ''), sf = /\bSFM?\d*\b|sages?[- ]femmes?/i.test(t), ide = /\bIDE\d*\b|infirmi/i.test(t);
+  if(sf && ide) return 'ide_sf'; if(sf) return 'sf'; if(ide) return 'ide';
+  if(/gyn[ée]co|obst[ée]tri|\bssr\b|\bpf\b|planification|accouchement|maternit/i.test(t)) return 'sf';
+  if(/p[ée]diatr|sant[ée] publique/i.test(t)) return 'ide_sf';
+  if(f.length===1 && f[0]==='SF') return 'sf'; return 'ide'; }
+const pourMoi = d => { const p = prof(), f = filProfil(d); if(p==='tous' || !f) return true; return f==='ide_sf' || f===p; };
+const trierProfil = L => prof()==='tous' ? L : L.filter(pourMoi).concat(L.filter(d=>!pourMoi(d)));
+function pourToi(L, rendu, mot){ if(prof()==='tous') return parMatiere(L, rendu, mot);
+  const P = L.filter(pourMoi), A = L.filter(d=>!pourMoi(d)), pl = n => n>1 ? 's' : '';
+  return (P.length ? `<div class="pth">⭐ Pour toi · ${P.length}</div>` + parMatiere(P, rendu, mot) : `<div class="pth">⭐ Pour toi · 0</div><p class="muted small" style="margin:4px 2px 0">Rien dans ta filière pour l’instant.</p>`)
+    + (A.length ? `<div class="pth autre">Autres question${pl(A.length)} · ${A.length}</div>` + parMatiere(A, rendu, mot) : ''); }
+function choisirProfil(premier){ const p = MOI && MOI.filiere;
+  vue(`<div class="card"><h2 style="text-align:center;margin:6px 0 4px">Tu corriges surtout…</h2><p class="muted small" style="text-align:center;margin:0">Tes questions passeront en premier.<br>Tu verras aussi toutes les autres.</p>
+    <div class="prof">${PROFILS.map(([k,e,t,d])=>`<button class="${p===k?'on':''}" data-pf="${k}"><span class="e">${e}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
+    <p class="muted small" style="text-align:center;margin:0">Tu pourras changer à tout moment avec les boutons en haut de la liste.</p></div>`);
+  document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=async ()=>{ await profil(b.dataset.pf, true); if(premier){ chargerAppli(); await dossiers(); if(ALERTE.perm==='granted') abonner(); } else rendre(); }); }
+async function profil(k, discret){ if(!PROFILS.some(x=>x[0]===k)) return; if(MOI) MOI.filiere = k; try{ localStorage.setItem('ri_corr_prof', k); }catch(e){}
+  if(MOI && MOI.correcteur){ const {error} = await rpc('correcteur_filiere', {p_fil:k}); if(error && !discret) toast('📶 Choix gardé sur ce téléphone.'); }
+  if(!discret){ toast(k==='tous' ? 'Toutes les questions ensemble.' : '⭐ Tes questions passent en premier.'); rendre(); } }
+async function chargerTR(){ const {data, error} = await rpc('dossiers_trancher_etat'); if(!error && data && typeof data==='object'){ TR = data; rendre(); } chargerPub(); }
+async function chargerPub(){ const {data, error} = await rpc('mes_publications'); PUB = !error && Array.isArray(data) ? data : (PUB || []); if(ONG==='pub' || !error) rendre(); }
+async function chargerDI(L){ if(!L.length) return; const {data, error} = await rpc('desactivees_infos', {p_qids:L.slice(0, 3000)}); if(!error && data && typeof data==='object') DI = data; }
+/* filières des questions signalées, pour les alertes du téléphone de chaque correcteur */
+async function envoyerFilieres(){ if(QETAT!=='ok' || !D.L.length) return; const p = {};
+  D.L.forEach(d=>{ if(FILENV.has(d.qid)) return; const f = filProfil(d); if(f){ p[d.qid] = f; FILENV.add(d.qid); } });
+  if(Object.keys(p).length) try{ await SB.rpc('qid_filiere_fixer', {p}); }catch(e){} }
+const bloquee = qid => !!(DI[qid] && DI[qid].bloquee);
+const jour = t => { try{ return new Date(t).toLocaleDateString('fr-FR', {day:'2-digit', month:'2-digit'}); }catch(e){ return ''; } };
+const demEnCours = (qid, type) => DEM[qid+'|'+type] || ((DI[qid]||{}).demandes||[]).some(x=>x.type===type);
+function offInfos(qid, q){ const I = DI[qid] || {}, H = [];
+  if(I.bloquee) H.push(`<div class="offi blq">🔒 <b>Bloquée par l’administration</b>${I.bloquee.raison ? ' · '+esc(I.bloquee.raison) : ''}<br><small>Elle reste désactivée : lecture seule.</small></div>`);
+  else if(q && q.off && I.note && !/^(Supprim|Restaur|Correction annul)/.test(I.note)) H.push(`<div class="offi">🙈 <b>Désactivée</b> · ${esc(I.note)}</div>`);
+  if(!I.bloquee && demEnCours(qid, 'reactivation')) H.push('<div class="offi att">⏳ <b>Réactivation demandée</b> : en attente de validation. La question reste désactivée chez les élèves.</div>');
+  if(demEnCours(qid, 'suppression')) H.push('<div class="offi att">🗑️ <b>Suppression proposée</b> : en attente de décision.</div>');
+  if(!D.L.some(x=>x.qid===qid)) (I.signalements||[]).slice(0, 2).forEach(sg=>H.push(`<div class="offi sig">💬 <b>Signalé par un élève</b>${sg.prenom?' ('+esc(sg.prenom)+')':''} · ${jour(sg.t)}<br>« ${esc(sg.message)} »</div>`));
+  return H.join(''); }
+function bas(d, q){ if(bloquee(d.qid)) return '';
+  const B = [];
+  if(q && q.off && !demEnCours(d.qid, 'reactivation')) B.push(`<button class="btn" data-reac="${esc(d.qid)}">🔓 Demander la réactivation</button>`);
+  if(!demEnCours(d.qid, 'suppression')) B.push(`<button class="btn" data-supp="${esc(d.qid)}">🗑️ Proposer la suppression</button>`);
+  return `<div class="basb">${B.join('')}</div><button class="btn wa wag" style="margin-top:10px" data-wag="${esc(d.qid)}">🟢 Partager dans le groupe WhatsApp</button>`; }
+/* demande à l'administrateur : réactivation (la question reste désactivée en attendant) ou suppression */
+function demander(qid, type){ const sup = type==='suppression', R = ['Question mal choisie','Question mal renseignée','Question mal écrite'];
+  const o = document.createElement('div'); o.className = 'dmd';
+  o.innerHTML = `<div class="sh" role="dialog"><h2 style="margin:0 0 6px">${sup ? '🗑️ Proposer la suppression' : '🔓 Demander la réactivation'}</h2>
+    <p class="muted small" style="margin:0 0 10px">${sup ? 'La question sera vérifiée avant toute suppression.' : 'La question reste désactivée chez les élèves jusqu’à la validation. Pour changer la réponse, utilise « ✏️ Proposer ».'}</p>
+    ${sup ? R.map((r,i)=>`<label class="choice"><input type="radio" name="dr" value="${esc(r)}" ${i?'':'checked'}><span>${r}</span></label>`).join('') + '<label class="choice"><input type="radio" name="dr" value=""><span>Autre</span></label>' : ''}
+    <label class="lblf" for="dmc">${sup ? 'Précision (facultatif)' : 'Ce qui a été vérifié ou corrigé (facultatif)'}</label><textarea class="field" id="dmc" rows="3" maxlength="1000" placeholder="${sup ? 'Ex. : la question ne correspond à aucun cours' : 'Ex. : énoncé vérifié avec le cours de gynéco, p. 12'}"></textarea>
+    <div class="fbar"><button class="btn" data-x="1">Fermer</button><button class="btn pri" data-ok="1">Envoyer</button></div></div>`;
+  document.body.appendChild(o); const fermer = ()=>o.remove(); o.onclick = e=>{ if(e.target===o) fermer(); }; o.querySelector('[data-x]').onclick = fermer;
+  o.querySelector('[data-ok]').onclick = async ()=>{ const r = (o.querySelector('[name=dr]:checked')||{}).value || '', c = o.querySelector('#dmc').value.trim();
+    if(sup && !r && !c) return toast('Écris la raison.');
+    const {data, error} = await rpc('demande_creer', {p_qid:qid, p_type:type, p_prop:{}, p_commentaire:[r, c].filter(Boolean).join(' · ')});
+    if(error) return toast(reseau(error) ? '📶 Connexion trop faible : réessaie.' : /demande_creer|function|schema/i.test(error.message) ? 'Fonction pas encore activée.' : 'Erreur : '+error.message);
+    if(!data || !data.ok) return toast(data && data.raison==='bloquee' ? '🔒 Cette question est bloquée : elle reste désactivée.' : 'Demande impossible.');
+    DEM[qid+'|'+type] = 1; fermer(); toast(sup ? '🗑️ Proposition envoyée : la question sera vérifiée.' : '🔓 Demande envoyée : la question reste désactivée en attendant la validation.'); rendre(); }; }
+/* partage dans le groupe WhatsApp : message prêt (question, propositions avec les noms, signalements, lien) ;
+   la question passe « en attente de validation » (plus de publication par accord) */
+const repL = p => !p ? '' : p.v!=null ? (p.v ? 'Vrai' : 'Faux') : (Array.isArray(p.am) ? p.am : p.a!=null ? [p.a] : []).map(i=>QL[i]).join('+');
+async function discuter(qid){ const d = D.L.find(x=>x.qid===qid) || pseudo(qid), q = question(qid), sj = sujetDe(qid);
+  const lien = location.href.split('#')[0].split('?')[0] + '#d=' + encodeURIComponent(qid), bon = q ? (Array.isArray(q.am) && q.am.length>1 ? q.am : [q.a]) : [];
+  const ops = !q ? '' : q.t==='qcm' ? (q.o||[]).map((o,i)=>`${QL[i]}. ${o}${bon.includes(i)?' _(réponse actuelle)_':''}`).join('\n') : q.t==='vf' ? `Vrai ou Faux ? _(réponse actuelle : ${q.v?'Vrai':'Faux'})_` : `Réponse actuelle : ${repActuelle(q)}`;
+  const nom = MOI && (MOI.nom || MOI.email) || 'moi';
+  const P = groupes(d).map(g=>`*${g.decision==='rejet' ? 'question juste' : repL(g.prop)}* (${g.noms.map(n=>n==='toi'?nom:n).join(', ')})`).join(' · ');
+  const sg = (d.signalements||[]).find(x=>x.message && x.message.trim().length>2) || ((DI[qid]||{}).signalements||[])[0];
+  const t = `Salut à tous, j’aimerais que nous discutions sur cette question 🙏\n\n⚖️ *QUESTION À TRANCHER*\n*${nomMat(q ? q.m : d.mat).toUpperCase()}*${sj ? ' · '+sj.t : ''}\n\n`
+    + `${q ? String((q.s ? q.s+'\n' : '') + (q.q||'')).replace(/\[\/?(?:b|i|u|g|tg|p)\]/g,'').slice(0, 900) : ''}\n${ops}\n\n`
+    + (P ? `Propositions : ${P}\n` : '') + (d.eleves ? `⚑ ${d.eleves} élève${d.eleves>1?'s':''} l’${d.eleves>1?'ont':'a'} signalée${sg && sg.message ? ' : « '+String(sg.message).replace(/\s+/g,' ').slice(0,200)+' »' : ''}\n` : sg && sg.message ? `💬 Un élève : « ${String(sg.message).replace(/\s+/g,' ').slice(0,200)} »\n` : '')
+    + `\n👉 Ouvrir la question : ${lien}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(t), '_blank', 'noopener');
+  const {error} = await rpc('dossier_groupe', {p_qid:qid});
+  if(!error){ TR[qid] = TR[qid] || 'groupe'; toast('💬 Question partagée : elle attend la validation avant publication.'); rendre(); } }
+/* onglet « ✅ Publiées » : mes réponses arrivées chez les élèves (une correction annulée n'apparaît pas), et celles en attente */
+function publiees(){ const vide = t => `<div class="card"><p class="muted" style="margin:0">${t}</p></div>`; if(PUB===null){ chargerPub(); return vide('⏳ Chargement…'); }
+  const att = D.L.filter(d=>{ const m = monAvis(d); return m && m.decision==='juste' && !m.renvoye && !supprimee(d.qid); }).map(d=>({qid:d.qid, mat:d.mat, _p:{prop:monAvis(d).prop, att:true, tr:TR[d.qid]}}));
+  const vus = new Set(att.map(x=>x.qid)), pub = PUB.filter(x=>!supprimee(x.qid) && !vus.has(x.qid)).map(x=>({qid:x.qid, mat:String(x.qid).split('.')[0], _p:{prop:x.prop||{}, av:x.av, t:x.t}}));
+  return `<p class="muted small" style="margin:0 0 8px">Tes corrections arrivées chez les élèves.</p><div class="kpi"><div><b>${pub.length}</b><small>publiée${pub.length>1?'s':''}</small></div><div><b>${att.length}</b><small>en attente</small></div></div>`
+    + (pub.length || att.length ? parMatiere(pub.concat(att), cartePub, 'réponse') : vide('Aucune réponse publiée pour l’instant : tes propositions acceptées apparaîtront ici.')); }
+function cartePub(x){ const q = question(x.qid), p = x._p, sj = sujetDe(x.qid);
+  const b = p.att ? (p.tr ? '<span class="st p">⏳ En attente de validation</span>' : '<span class="st v">👥 En attente d’un 2e avis</span>') : `<span class="st ok">✅ Publiée · ${jour(p.t)}</span>`;
+  const av = p.av ? repTxt(p.av, q) : p.att && q ? repActuelle(q) : '';
+  return `<div class="card fiche"><div class="row" style="align-items:center"><span class="mat">${esc(sj ? sj.t : nomMat(q ? q.m : x.mat))}</span><span style="flex:1"></span>${b}</div>
+    <p class="qtx">${esc(q ? String((q.s ? q.s+' — ' : '') + (q.q||'')).slice(0, 500) : 'Question '+x.qid)}</p>
+    <div class="avr">${av ? `<div class="a"><b>Avant</b>${esc(av)}</div>` : ''}<div class="b"><b>Ma réponse</b>${esc(repTxt(p.prop, q) || (p.prop && p.prop.x) || '')}</div></div></div>`; }
 </script>
 </body>
 </html>
