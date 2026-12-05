@@ -644,9 +644,20 @@ const PAY_DEFAUT = ()=>({actif:false, nom:'', numeros:{wave:'', orange:'', mtn:'
 const OPS = {wave:['Wave','#1DC3F0'], orange:['Orange Money','#FF7900'], mtn:['MTN MoMo','#E0B000'], moov:['Moov Money','#0066B3']};
 let SNAP = {};
 let REAL = null;   // statistiques réelles envoyées par le portail élève (appareils anonymes)
+/* 04/12/2026 : données gardées sur cet appareil (IndexedDB) : à l'ouverture, le tableau de bord ne demande à Supabase que ce qui a changé.
+   Les statistiques d'usage sont calculées chaque nuit par Supabase (supabase/eleves/6_bilan_quotidien.sql) : lues telles quelles. */
+const MEM = (()=>{ let dbp = null; const ouvrir = ()=> dbp = dbp || new Promise((ok,ko)=>{ try{ const r = indexedDB.open('ri-tableau', 1);
+    r.onupgradeneeded = ()=>r.result.createObjectStore('kv'); r.onsuccess = ()=>ok(r.result); r.onerror = ()=>ko(r.error); }catch(e){ ko(e); } });
+  const tx = async (mode, f)=>{ const db = await ouvrir(); return new Promise((ok,ko)=>{ const t = db.transaction('kv', mode), st = t.objectStore('kv'), r = f(st); t.oncomplete = ()=>ok(r && r.result); t.onerror = ()=>ko(t.error); }); };
+  return { async lire(k){ try{ return await tx('readonly', st=>st.get(k)); }catch(e){ try{ return JSON.parse(localStorage.getItem('ri-tdb-'+k)||'null'); }catch(e2){ return null; } } },
+           async ecrire(k, v){ try{ await tx('readwrite', st=>st.put(v, k)); }catch(e){ try{ localStorage.setItem('ri-tdb-'+k, JSON.stringify(v)); }catch(e2){} } } };
+})();
+let REAL_T = null;
 async function loadReal(){
-  REAL = null; if(MODE!=='supabase' || !SB) return;
-  try{ const {data,error} = await SB.rpc('stats_usage', {p_jours:120}); if(!error && data && data.totaux && data.totaux.evenements>0) REAL = data; }catch(e){}
+  REAL = null; REAL_T = null; if(MODE!=='supabase' || !SB) return;
+  try{ const {data,error} = await SB.rpc('stats_usage_cache'); const v = !error && data && data.valeur;
+    if(v && v.totaux && v.totaux.evenements>0){ REAL = v; REAL_T = data.t; } }catch(e){}
+  if(!REAL){ try{ const {data,error} = await SB.rpc('stats_usage', {p_jours:120}); if(!error && data && data.totaux && data.totaux.evenements>0) REAL = data; }catch(e){} }
   await loadCnx();
 }   // dernier état connu de Supabase : table -> Map(id -> json)
 function snapshotFrom(db){
@@ -1165,6 +1176,7 @@ VIEWS.overview = ()=>{
 
   return headHTML('Vue d’ensemble', 'L’activité de Révision INFAS en un coup d’œil.', `${realTag()}${demoTag()}<div class="chips" role="group" aria-label="Période">${periods.map(([v,l])=>`<button class="chip ${UI.period===v?'on':''}" data-period="${v}">${l}</button>`).join('')}</div>`) + `
   <div id="live">${liveHTML()}</div>
+  ${bjCard()}
   ${bilanCard()}
   <div id="instcard">${instHTML()}</div>
   <div id="vitcard">${vitHTML()}</div>
@@ -1344,8 +1356,21 @@ async function loadCnx(){
   try{ const {data,error} = await SB.rpc('connexions', {p_jours:30});
     CNX = error ? {err: /connexions|function|PGRST/i.test(String(error.message||'')) ? 'sql' : 'reseau'} : {L: cnxPrep(data||[])}; }
   catch(e){ CNX = {err:'reseau'}; }
-  try{ const {data,error} = await SB.rpc('eleves_sans_compte', {p_jours:365}); SCX = error ? {err: /eleves_sans_compte|function|PGRST/i.test(String(error.message||'')) ? 'sql' : 'reseau'} : {L: Array.isArray(data)?data:[]}; }
-  catch(e){ SCX = {err:'reseau'}; }
+  SCX = await scxCharger();
+}
+async function scxCharger(){
+  const M = await MEM.lire('scx'), now = Date.now();
+  if(M && Array.isArray(M.L) && now - (M.plein||0) < 24*3600e3){   /* liste complète de moins de 24 h : seulement les changements */
+    try{ const {data,error} = await SB.rpc('eleves_depuis', {p_jours:365, p_depuis:new Date((M.t||0) - 10*60e3).toISOString()});
+      if(!error && Array.isArray(data)){ const I = new Map(M.L.map(g=>[g.a,g])); data.forEach(g=>I.set(g.a,g));
+        const L = [...I.values()].sort((a,b)=>new Date(b.derniere)-new Date(a.derniere));
+        MEM.ecrire('scx', {t:now, plein:M.plein, L}); return {L, t:now, plein:M.plein, delta:data.length}; } }catch(e){}
+  }
+  try{ const {data,error} = await SB.rpc('eleves_sans_compte', {p_jours:365});
+    if(!error && Array.isArray(data)){ MEM.ecrire('scx', {t:now, plein:now, L:data}); return {L:data, t:now, plein:now}; }
+    if(M && Array.isArray(M.L)) return {L:M.L, t:M.t, plein:M.plein, vieux:true};   /* Supabase en panne : la dernière liste gardée, jamais rien */
+    return {err: /eleves_sans_compte|function|PGRST/i.test(String(error && error.message||'')) ? 'sql' : 'reseau'}; }
+  catch(e){ return M && Array.isArray(M.L) ? {L:M.L, t:M.t, plein:M.plein, vieux:true} : {err:'reseau'}; }
 }
 function cnxPrep(rows){ // une connexion par appareil et par tranche de 10 minutes ; rattachée à l'élève par son compte ou son appareil
   const L = rows.filter(x=>x && x.t).sort((a,b)=>new Date(b.t)-new Date(a.t)), last = {}, out = [];
@@ -1380,7 +1405,7 @@ function cnxCard(){
 }
 function scLignes(){ // une ligne par appareil sans compte : fonction SQL eleves_sans_compte, sinon les connexions
   const lie = a => DB.profiles.find(p=>(p.appareils||[]).some(x=>String(x).includes(a)));
-  if(SCX && SCX.L) return SCX.L.filter(g=>g.a && !(g.c && DB.profiles.some(p=>p.auth_id===g.c)) && !lie(g.a)).map(g=>({a:g.a, m:g.m||'', f:g.f||'', n:g.n||'', t:g.derniere, nb:+g.nbc||0, nq:+g.nbq||0, quiz:Array.isArray(g.quiz)?g.quiz:[], sql:true, premiere:g.premiere||null, inscrit:g.inscrit||null, tps:+g.tps||0, cx:Array.isArray(g.cx)?g.cx:[], nsuj:+g.nsuj||0, act:(g.act&&typeof g.act==='object')?g.act:{}, rep:(g.rep&&typeof g.rep==='object')?g.rep:{}, nrep:+g.nrep||0}));
+  if(SCX && SCX.L) return SCX.L.filter(g=>g.a && !(g.c && DB.profiles.some(p=>p.auth_id===g.c)) && !lie(g.a)).map(g=>({a:g.a, m:g.m||'', f:g.f||'', n:g.n||'', t:g.derniere, nb:+g.nbc||0, nq:+g.nbq||0, moy:g.moy==null?null:+g.moy, mats:(g.mats&&typeof g.mats==='object')?g.mats:null, quiz:Array.isArray(g.quiz)?g.quiz:[], sql:true, premiere:g.premiere||null, inscrit:g.inscrit||null, tps:+g.tps||0, cx:Array.isArray(g.cx)?g.cx:[], nsuj:+g.nsuj||0, act:(g.act&&typeof g.act==='object')?g.act:{}, rep:(g.rep&&typeof g.rep==='object')?g.rep:{}, nrep:+g.nrep||0}));
   const X = cnxData(); if(X.err || X.demo || !X.L) return [];
   const G = {}; X.L.filter(x=>!x.pid && x.a).forEach(x=>{ const g = G[x.a] = G[x.a] || {a:x.a, m:'', f:'', n:'', t:x.t, nb:0, nq:null, quiz:[], tps:null, cx:[], inscrit:null}; g.cx.push(x.t); g.inscrit = x.t; g.nb++; if(!g.m && x.m) g.m = x.m; if(!g.f && x.f){ g.f = x.f; g.n = x.n||''; } });
   return Object.values(G);
@@ -1396,7 +1421,7 @@ function nomsEleves(){ // pseudo-profils, un par téléphone qui a donné un nom
   const k = (SCX && SCX.L ? SCX.L.length : 0)+'|'+(CNX && CNX.L ? CNX.L.length : 0)+'|'+DB.profiles.length;
   if(NM_CACHE && NM_KEY===k) return NM_CACHE;
   NM_KEY = k; return NM_CACHE = scLignes().filter(g=>String(g.m||'').trim()).map(g=>({id:'nom:'+g.a, virtuel:true, a:g.a, prenom:String(g.m).trim(), nom:'', filiere:filNorm(g.f), fil0:g.f||'', annee:g.n||'',
-    created_at:g.inscrit||g.premiere||g.t, last_seen:g.t, nbc:g.nb, nq:g.nq, quiz:g.quiz||[], tps:g.tps, cx:g.cx||[], quizN:g.nq, nsuj:g.nsuj||0, act:g.act||{}, rep:g.rep||{}, nrep:g.nrep||0}));
+    created_at:g.inscrit||g.premiere||g.t, last_seen:g.t, nbc:g.nb, nq:g.nq, moy:g.moy, mats:g.mats, quiz:g.quiz||[], tps:g.tps, cx:g.cx||[], quizN:g.nq, nsuj:g.nsuj||0, act:g.act||{}, rep:g.rep||{}, nrep:g.nrep||0}));
 }
 const nomDe = a => nomsEleves().find(x=>x.a===a);
 function activiteCompte(p){ // statistiques de l'appli pour un élève inscrit par e-mail : par son compte ou ses téléphones
@@ -1404,21 +1429,33 @@ function activiteCompte(p){ // statistiques de l'appli pour un élève inscrit p
   const R = SCX.L.filter(g=>(g.c && p.auth_id && g.c===p.auth_id) || (g.a && (p.appareils||[]).some(x=>String(x).includes(g.a))));
   if(!R.length) return null;
   const act = {}, rp = {}; R.forEach(g=>{ Object.entries(g.act||{}).forEach(([k,v])=>act[k]=(act[k]||0)+(+v||0)); Object.entries(g.rep||{}).forEach(([k,v])=>{ const x = rp[k] = rp[k]||[0,0]; x[0]+=+(v&&v[0])||0; x[1]+=+(v&&v[1])||0; }); });
-  return {quiz:R.flatMap(g=>Array.isArray(g.quiz)?g.quiz:[]).sort((a,b)=>new Date(b.t)-new Date(a.t)), tps:R.reduce((n,g)=>n+(+g.tps||0),0), cx:R.flatMap(g=>Array.isArray(g.cx)?g.cx:[]).sort((a,b)=>new Date(b)-new Date(a)), nbc:R.reduce((n,g)=>n+(+g.nbc||0),0), act, rep:rp, nrep:R.reduce((n,g)=>n+(+g.nrep||0),0), nsuj:R.reduce((n,g)=>n+(+g.nsuj||0),0)};
+  return {quiz:R.flatMap(g=>Array.isArray(g.quiz)?g.quiz:[]).sort((a,b)=>new Date(b.t)-new Date(a.t)), tps:R.reduce((n,g)=>n+(+g.tps||0),0), cx:R.flatMap(g=>Array.isArray(g.cx)?g.cx:[]).sort((a,b)=>new Date(b)-new Date(a)), nbc:R.reduce((n,g)=>n+(+g.nbc||0),0), act, rep:rp, nrep:R.reduce((n,g)=>n+(+g.nrep||0),0), nsuj:R.reduce((n,g)=>n+(+g.nsuj||0),0), nq:R.some(g=>g.nbq!=null)?R.reduce((n,g)=>n+(+g.nbq||0),0):null, mats:matsFusion(R),
+    get moy(){ const m = this.mats; if(!m) return null; let n=0, so=0; Object.values(m).forEach(v=>{ n+=v[0]; so+=v[1]; }); return n ? Math.round(so/n*10)/10 : null; }};
 }
 const dureeFr = sec => { sec = Math.round(+sec||0); if(sec<60) return sec ? 'moins d’1 min' : '—'; const h = Math.floor(sec/3600), m = Math.round(sec%3600/60); return h ? `${h} h ${String(m).padStart(2,'0')}` : `${m} min`; };
 const moyQuiz = Q => { const N = (Q||[]).map(scNote).filter(x=>x!=null); return N.length ? Math.round(N.reduce((a,b)=>a+b,0)/N.length*10)/10 : null; };
 const n20 = v => v==null ? '—' : String(v).replace('.',',')+'/20';
+/* 04/12/2026 : Supabase n'envoie plus que les 5 dernières notes par élève (supabase/eleves/5_resume_eleves.sql) ; le nombre de quiz,
+   la moyenne et les matières (« nq », « moy », « mats ») sont calculés par Supabase sur TOUS ses quiz. Sans ces champs (ancien SQL) : calcul sur la liste reçue. */
+const nqDe = A => A && A.nq!=null && A.nq!=='' ? +A.nq : ((A && A.quiz) || []).length;
+const moyDe = A => A && A.moy!=null && A.moy!=='' ? Math.round(+A.moy*10)/10 : moyQuiz(A && A.quiz);
+function matsDe(A){
+  if(A && A.mats && typeof A.mats==='object') return Object.entries(A.mats).map(([mat,v])=>({mat, n:+v[0]||0, moy:+v[0] ? Math.round(+v[1]/+v[0]*10)/10 : null, best:v[2]==null?null:+v[2]})).filter(m=>m.n).sort((a,b)=>b.n-a.n);
+  const M = {}; ((A && A.quiz) || []).forEach(q=>{ (M[q.mat] = M[q.mat] || []).push(q); });
+  return Object.entries(M).map(([mat,L])=>{ const N = L.map(scNote).filter(x=>x!=null); return {mat, n:L.length, moy:moyQuiz(L), best:N.length?Math.max(...N):null}; }).sort((a,b)=>b.n-a.n);
+}
+function matsFusion(R){ const o = {}; let vu = false;
+  R.forEach(g=>{ if(!g.mats || typeof g.mats!=='object') return; vu = true; Object.entries(g.mats).forEach(([k,v])=>{ const x = o[k] = o[k] || [0,0,null]; x[0]+=+v[0]||0; x[1]+=+v[1]||0; x[2] = x[2]==null ? +v[2] : Math.max(x[2], +v[2]); }); });
+  return vu ? o : null; }
 const scoreTxt = z => { const n = +z.n||0, ok = +z.ok||0, nt = scNote(z); return n===20 || nt==null ? `${fmt(ok)}/${fmt(n)}` : `${fmt(ok)}/${fmt(n)} · ${n20(nt)}`; };
 function blocActivite(A){ // matières composées, notes, temps passé, heures de connexion
   if(!A) return `<div class="sect">Activité dans l’appli</div><p class="muted" style="font-size:13.5px;margin:4px 0">${SCX && SCX.err==='sql' ? 'Colle le fichier SQL des élèves dans Supabase pour voir les quiz, les notes et le temps passé.' : 'Pas encore d’activité reçue pour cet élève.'}</p>`;
-  const M = {}; A.quiz.forEach(q=>{ const m = M[q.mat] = M[q.mat] || {mat:q.mat, L:[]}; m.L.push(q); });
-  const mats = Object.values(M).sort((a,b)=>b.L.length-a.L.length);
-  return `<div class="kv" style="margin-top:14px"><span>Temps passé</span><b>${A.tps==null?'—':dureeFr(A.tps)}</b><span>Quiz terminés</span><b>${fmt(A.quiz.length)}${moyQuiz(A.quiz)!=null?' · moyenne '+n20(moyQuiz(A.quiz)):''}</b><span>Connexions</span><b>${fmt(A.nbc||A.cx.length)}</b>${A.nsuj!=null?`<span>Sujets différents terminés</span><b>${fmt(+A.nsuj||0)}</b>`:''}${A.nrep!=null?`<span>Questions répondues</span><b>${fmt(+A.nrep||0)}</b>`:''}</div>
+  const mats = matsDe(A), nq = nqDe(A), moy = moyDe(A);
+  return `<div class="kv" style="margin-top:14px"><span>Temps passé</span><b>${A.tps==null?'—':dureeFr(A.tps)}</b><span>Quiz terminés</span><b>${fmt(nq)}${moy!=null?' · moyenne '+n20(moy):''}</b><span>Connexions</span><b>${fmt(A.nbc||A.cx.length)}</b>${A.nsuj!=null?`<span>Sujets différents terminés</span><b>${fmt(+A.nsuj||0)}</b>`:''}${A.nrep!=null?`<span>Questions répondues</span><b>${fmt(+A.nrep||0)}</b>`:''}</div>
     ${blocCeQuilFait(A)}
     <div class="sect">Matières composées (sujets terminés) · ${mats.length}</div>
-    ${mats.length?`<div class="tablewrap"><table class="t"><thead><tr><th>Matière</th><th>Quiz</th><th>Moyenne</th><th>Meilleure</th></tr></thead><tbody>${mats.map(m=>{ const N = m.L.map(scNote).filter(x=>x!=null); return `<tr><td>${esc(matName(m.mat))}</td><td>${fmt(m.L.length)}</td><td><b>${n20(moyQuiz(m.L))}</b></td><td>${N.length?n20(Math.max(...N)):'—'}</td></tr>`; }).join('')}</tbody></table></div>`:'<p class="muted" style="font-size:13.5px">Aucun quiz terminé pour l’instant.</p>'}
-    ${A.quiz.length?`<div class="sect">Notes · ${A.quiz.length}</div><div style="display:grid;gap:4px">${A.quiz.slice(0,40).map(z=>{ const nt = scNote(z); return `<div class="row" style="gap:10px;font-size:13.5px;flex-wrap:wrap;padding:4px 0;border-top:1px solid var(--line)"><span class="muted" style="min-width:150px">${dhfr(z.t)}</span><span style="flex:1;min-width:150px">${esc(scSujet(z))}</span><b>${fmt(+z.ok||0)}/${fmt(+z.n||0)}</b>${nt!=null?`<span class="pill" style="font-weight:700">${n20(nt)}</span>`:''}</div>`; }).join('')}</div>`:''}
+    ${mats.length?`<div class="tablewrap"><table class="t"><thead><tr><th>Matière</th><th>Quiz</th><th>Moyenne</th><th>Meilleure</th></tr></thead><tbody>${mats.map(m=>`<tr><td>${esc(matName(m.mat))}</td><td>${fmt(m.n)}</td><td><b>${n20(m.moy)}</b></td><td>${m.best==null?'—':n20(m.best)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="font-size:13.5px">Aucun quiz terminé pour l’instant.</p>'}
+    ${A.quiz.length?`<div class="sect">${Math.max(nq,A.quiz.length)>5?`5 dernières notes <span class="muted" style="font-weight:500">· sur ${fmt(Math.max(nq,A.quiz.length))} quiz terminés</span>`:`Notes · ${A.quiz.length}`}</div><div style="display:grid;gap:4px">${A.quiz.slice(0,5).map(z=>{ const nt = scNote(z); return `<div class="row" style="gap:10px;font-size:13.5px;flex-wrap:wrap;padding:4px 0;border-top:1px solid var(--line)"><span class="muted" style="min-width:150px">${dhfr(z.t)}</span><span style="flex:1;min-width:150px">${esc(scSujet(z))}</span><b>${fmt(+z.ok||0)}/${fmt(+z.n||0)}</b>${nt!=null?`<span class="pill" style="font-weight:700">${n20(nt)}</span>`:''}</div>`; }).join('')}</div>`:''}
     ${A.cx.length?`<div class="sect">Heures de connexion · ${A.cx.length}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${A.cx.slice(0,30).map(t=>`<span class="pill" style="font-weight:600">${dhfr(t)}</span>`).join('')}</div>`:''}`;
 }
 function openNom(a){
@@ -1429,7 +1466,7 @@ function openNom(a){
     <div style="margin-top:12px">${promoEnCours()?'<span class="pill prem">✍️ Inscrit avec le nom · ⭐ Premium (semaine gratuite)</span>':'<span class="pill free">✍️ Inscrit avec le nom · Gratuit</span>'}</div>
     <div class="kv"><span>Filière</span><b>${esc(p.fil0||'—')}</b><span>Licence</span><b>${esc(p.annee||'—')}</b><span>Inscrit le</span><b>${p.created_at?dhfr(p.created_at):'—'}</b><span>Dernière connexion</span><b>${p.last_seen?dhfr(p.last_seen):'—'}</b></div>
     <div class="row wrap" style="margin-top:12px"><button class="btn pri" id="dsugn">📣 Proposer un sujet</button></div>
-    ${blocActivite({quiz:p.quiz, tps:p.tps, cx:p.cx, nbc:p.nbc, act:p.act, rep:p.rep, nrep:p.nrep, nsuj:p.nsuj})}
+    ${blocActivite({quiz:p.quiz, tps:p.tps, cx:p.cx, nbc:p.nbc, act:p.act, rep:p.rep, nrep:p.nrep, nsuj:p.nsuj, nq:p.nq, moy:p.moy, mats:p.mats})}
     ${(()=>{ const R = DB.reports.filter(r=>r.appareil===p.a); return R.length?`<div class="sect">Signalements envoyés · ${R.length}</div>${R.map(r=>`<div style="padding:6px 0;font-size:14px">${esc(matName(r.mat))} — <span class="muted">${esc(r.message)}</span>${r.reponse?' · <b>répondu</b>':''}</div>`).join('')}`:''; })()}`;
   d.classList.add('on'); $('#scrim').classList.add('on'); $('#dclose').onclick = closeDrawer;
   $('#dsugn').onclick = ()=>{ closeDrawer(); const G = grpDe(p.filiere||p.fil0, p.annee); suggModal({eleves:[{a:p.a, m:p.prenom, fil:G.fil, niv:G.niv}]}); };
@@ -1441,7 +1478,7 @@ function sansCompteCard(){
   if(!L0.length && !(SCX && SCX.err==='sql')) return '';
   const L = scFiltrer(L0), S0 = UI.scSel = UI.scSel || new Set(), on = enLigneSet();
   const aff = UI.scAll ? L.length : 20, sql = SCX && SCX.L;
-  const ligne = g=>{ const mo = moyQuiz(g.quiz);
+  const ligne = g=>{ const mo = moyDe(g);
     return `<tr class="click" data-nom="${esc(g.a)}"><td style="width:30px"><input type="checkbox" data-scsel="${esc(g.a)}" ${S0.has(g.a)?'checked':''} aria-label="Sélectionner ${esc(g.prenom)}"></td><td><div class="who"><div class="av" style="background:${avColor(g.id)}">${initials(g)}</div><div><b>${esc(g.prenom)}</b>${on.has(g.a)?' <span class="pill ok" style="font-size:11px">🟢 en ligne</span>':''}${actPrincipale(g)?`<small>surtout : ${esc(actPrincipale(g))}</small>`:''}</div></div></td><td>${esc(g.fil0||'—')}</td><td>${esc(g.annee||'—')}</td><td style="white-space:nowrap">${g.created_at?dfr(g.created_at):'—'}</td><td style="white-space:nowrap">${dhfr(g.last_seen)}</td><td>${fmt(g.nbc)}</td>
       <td style="white-space:nowrap">${g.nq==null?'—':`<b>${fmt(g.nq)}</b>${mo!=null?` · moy. <b>${n20(mo)}</b>`:''}`}</td><td class="num">${fmt(+g.nrep||0)}</td><td style="white-space:nowrap">${g.tps==null?'—':dureeFr(g.tps)}</td></tr>`; };
   return `<div class="card" id="sccard" style="margin-top:16px">
@@ -1465,7 +1502,7 @@ function bindUserRows(){ document.querySelectorAll('[data-user]').forEach(tr=>tr
    9. ÉLÈVES
    ========================================================= */
 function usersTries(){ const s = UI.eleves, L = filteredUsers(), t = s.tri||'recent', A = p=>activiteCompte(p)||{};
-  const k = {recent:p=>new Date(p.last_seen||0).getTime(), temps:p=>+A(p).tps||0, quiz:p=>Math.max((A(p).quiz||[]).length, p.quiz|0), reponses:p=>+A(p).nrep||0, inscrit:p=>new Date(p.created_at||0).getTime()}[t];
+  const k = {recent:p=>new Date(p.last_seen||0).getTime(), temps:p=>+A(p).tps||0, quiz:p=>Math.max(A(p).quiz?nqDe(A(p)):0, p.quiz|0), reponses:p=>+A(p).nrep||0, inscrit:p=>new Date(p.created_at||0).getTime()}[t];
   return t==='nom' ? L.sort((a,b)=>fullName(a).localeCompare(fullName(b),'fr')) : L.sort((a,b)=>k(b)-k(a)); }
 function filteredUsers(){
   const s = UI.eleves, q = s.q.trim().toLowerCase();
@@ -1543,7 +1580,7 @@ function scFiltrer(L0){
   const age = g=>now-new Date(g.last_seen||0).getTime();
   if(F.per==='live') L = L.filter(g=>on.has(g.a)); else if(F.per==='24h') L = L.filter(g=>age(g)<24*H); else if(F.per==='7j') L = L.filter(g=>age(g)<7*24*H); else if(F.per==='30j') L = L.filter(g=>age(g)<30*24*H); else if(F.per==='inactif') L = L.filter(g=>age(g)>=7*24*H);
   if(F.act==='zero') L = L.filter(g=>!(+g.nq)); else if(F.act==='zerorep') L = L.filter(g=>!(+g.nq) && !(+g.nrep)); else if(F.act==='tempsSans') L = L.filter(g=>(+g.tps||0)>=1800 && !(+g.nq)); else if(F.act==='actifs') L = L.filter(g=>(+g.nq||0)>0);
-  const k = { recent:g=>new Date(g.last_seen||0).getTime(), temps:g=>+g.tps||0, sujets:g=>+g.nsuj||+g.nq||0, reponses:g=>+g.nrep||0, cnx:g=>+g.nbc||0, moyenne:g=>moyQuiz(g.quiz)??-1, inscrit:g=>new Date(g.created_at||0).getTime() }[F.tri];
+  const k = { recent:g=>new Date(g.last_seen||0).getTime(), temps:g=>+g.tps||0, sujets:g=>+g.nsuj||+g.nq||0, reponses:g=>+g.nrep||0, cnx:g=>+g.nbc||0, moyenne:g=>moyDe(g)??-1, inscrit:g=>new Date(g.created_at||0).getTime() }[F.tri];
   L = F.tri==='nom' ? L.sort((a,b)=>String(a.prenom).localeCompare(String(b.prenom),'fr')) : L.sort((a,b)=>(k?k(b)-k(a):0));
   return L;
 }
@@ -1727,7 +1764,7 @@ VIEWS.eleves = ()=>{
     <div class="tablewrap"><table class="t"><thead><tr><th style="width:30px"><input type="checkbox" id="selall" aria-label="Tout sélectionner" ${rows.length && rows.every(p=>s.sel.has(p.id))?'checked':''}></th><th>Élève</th><th>Niveau</th><th>Accès</th><th>Dernière connexion</th><th>Quiz</th><th>Questions répondues</th><th>Temps passé</th><th>Appareils</th></tr></thead><tbody>
     ${rows.map(p=>`<tr class="click" data-user="${p.id}"><td><input type="checkbox" data-sel="${p.id}" ${s.sel.has(p.id)?'checked':''} aria-label="Sélectionner ${esc(fullName(p))}"></td>
       <td><div class="who"><div class="av" style="background:${avColor(p.id)}">${initials(p)}</div><div><b>${esc(fullName(p))}${p.auth_id?' <span class="pill ok" style="font-size:11px">Compte</span>':''}</b><small>${esc(p.email||p.telephone)}</small></div></div></td>
-      <td style="white-space:nowrap">${p.filiere} · ${p.annee}</td><td>${accessPill(p)}${(()=>{ const o = originePremium(p); return o && !o.promo ? `<div class="muted" style="font-size:12px;margin-top:3px">⭐ ${esc(o.court)}</div>` : ''; })()}</td><td style="white-space:nowrap">${derniereCnx(p)}</td>${(()=>{ const A = activiteCompte(p); return `<td class="num">${fmt(Math.max(p.quiz|0, A&&A.quiz?A.quiz.length:0))}</td><td class="num">${A?fmt(+A.nrep||0):'—'}</td><td style="white-space:nowrap">${A?dureeFr(+A.tps||0):'—'}</td>`; })()}<td>${p.appareils.length}${p.appareils.length>1?' <span class="pill warn">2</span>':''}</td></tr>`).join('') || `<tr><td colspan="9"><div class="empty">Aucun élève ne correspond à ces filtres. Modifiez la recherche ou réinitialisez les filtres.</div></td></tr>`}
+      <td style="white-space:nowrap">${p.filiere} · ${p.annee}</td><td>${accessPill(p)}${(()=>{ const o = originePremium(p); return o && !o.promo ? `<div class="muted" style="font-size:12px;margin-top:3px">⭐ ${esc(o.court)}</div>` : ''; })()}</td><td style="white-space:nowrap">${derniereCnx(p)}</td>${(()=>{ const A = activiteCompte(p); return `<td class="num">${fmt(Math.max(p.quiz|0, A&&A.quiz?nqDe(A):0))}</td><td class="num">${A?fmt(+A.nrep||0):'—'}</td><td style="white-space:nowrap">${A?dureeFr(+A.tps||0):'—'}</td>`; })()}<td>${p.appareils.length}${p.appareils.length>1?' <span class="pill warn">2</span>':''}</td></tr>`).join('') || `<tr><td colspan="9"><div class="empty">Aucun élève ne correspond à ces filtres. Modifiez la recherche ou réinitialisez les filtres.</div></td></tr>`}
     </tbody></table></div>
     <div class="pager"><span>${L.length?`${(s.page-1)*per+1}–${Math.min(s.page*per,L.length)} sur ${fmt(L.length)}`:'0 résultat'}</span><div class="row"><button class="btn sm" id="pprev" ${s.page<=1?'disabled':''}>Précédent</button><span>Page ${s.page} / ${pages}</span><button class="btn sm" id="pnext" ${s.page>=pages?'disabled':''}>Suivant</button></div></div>
   </div>`;
@@ -1775,7 +1812,7 @@ function openUser(id){
       <span>Programme</span><b>${esc(p.programme)}</b>
       <span>Inscrit le</span><b>${dfr(p.created_at)}</b>
       <span>Dernière connexion</span><b>${(()=>{ const c=cnxDe(p.id)[0]; return c?dhfr(c.t):relTime(p.last_seen)+' ('+dfr(p.last_seen)+')'; })()}</b>
-      <span>Quiz terminés</span><b>${(()=>{ const A = activiteCompte(p); return fmt(A ? Math.max(A.quiz.length, p.quiz|0) : p.quiz); })()}</b>
+      <span>Quiz terminés</span><b>${(()=>{ const A = activiteCompte(p); return fmt(A ? Math.max(nqDe(A), p.quiz|0) : p.quiz); })()}</b>
       ${pass?`<span>Pass en cours</span><b>${plan(pass.plan)} jusqu’au ${dfr(pass.end)}</b>`:''}
     </div>
     <div class="row wrap">
@@ -3853,6 +3890,36 @@ function qxEditer(qid, reps){
 
 /* ---------- 📊 bilan de la semaine (fonction SQL bilan_semaine) : carte sur la vue d’ensemble, fenêtre le lundi, texte pour WhatsApp ---------- */
 const BIL = {d:null, err:'', charge:false};
+/* ---------- 📅 bilan quotidien (supabase/eleves/6_bilan_quotidien.sql) : calculé par Supabase chaque matin à 6 h 05, gardé sur cet appareil ---------- */
+const BJ = {L:null, err:'', charge:false};
+async function bjCharger(){
+  if(BJ.charge || MODE!=='supabase' || !SB) return; BJ.charge = true;
+  const M = (await MEM.lire('bilans')) || [], der = M.length ? M[M.length-1].jour : null;
+  try{ const {data,error} = await SB.rpc('bilan_jours', {p_depuis:der}); if(error) throw error;
+    const I = new Map(M.map(b=>[b.jour,b])); (data||[]).forEach(b=>I.set(b.jour,b)); BJ.L = [...I.values()].sort((a,b)=>a.jour<b.jour?-1:1).slice(-120); BJ.err = '';
+    MEM.ecrire('bilans', BJ.L); }
+  catch(e){ BJ.L = M.length ? M : null; BJ.err = M.length ? '' : (/bilan_jours|function|schema cache/i.test(String(e.message||e)) ? 'sql' : 'reseau'); }
+  const c = $('#bjour'); if(c) c.outerHTML = bjCard();
+}
+function bjCard(){
+  if(MODE!=='supabase') return '';
+  if(!BJ.L && !BJ.err){ setTimeout(bjCharger, 0); return `<div class="card" id="bjour" style="margin-bottom:16px"><b>📅 Bilan quotidien</b> <span class="muted">· chargement…</span></div>`; }
+  if(BJ.err || !BJ.L.length) return `<div class="card" id="bjour" style="margin-bottom:16px"><b>📅 Bilan quotidien</b><p class="muted" style="margin:6px 0 0">${BJ.err==='sql'?'Collez le fichier <b>supabase/eleves/6_bilan_quotidien.sql</b> dans Supabase (SQL Editor → Run) : le bilan sera calculé chaque matin à 6 h 05.':BJ.err?'Bilan indisponible pour l’instant (connexion).':'Premier bilan demain matin à 6 h 05.'}</p></div>`;
+  const b = BJ.L[BJ.L.length-1], f = v=>v==null?'—':String(v).replace('.',','), tile = (n,l)=>`<div style="flex:1;min-width:120px;padding:10px 12px;border-radius:14px;background:var(--soft,#f4f2fb)"><div class="num" style="font-size:24px;font-weight:800">${n}</div><div class="muted" style="font-size:13px">${l}</div></div>`;
+  const N = (b.niveaux||[]).filter(x=>x.f!=='?').sort((x,y)=>(x.f+x.n).localeCompare(y.f+y.n)), sansFil = (b.niveaux||[]).filter(x=>x.f==='?').reduce((n,x)=>n+(+x.inscrits||0),0);
+  const H = BJ.L.slice(-7).reverse();
+  const scx = SCX && SCX.t ? `💾 Élèves gardés sur cet appareil · mis à jour à ${new Date(SCX.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}${SCX.delta!=null?` (${fmt(SCX.delta)} changement${SCX.delta>1?'s':''} reçu${SCX.delta>1?'s':''})`:''}${SCX.vieux?' · ⚠️ Supabase injoignable : dernière liste gardée':''}` : '';
+  return `<div class="card" id="bjour" style="margin-bottom:16px">
+    <div class="row wrap" style="align-items:baseline;gap:10px"><h3 style="margin:0;flex:1">📅 Bilan du ${dfr(b.jour,{weekday:'long',day:'numeric',month:'long'})}</h3><span class="muted" style="font-size:12.5px">calculé par Supabase chaque matin à 6 h 05</span></div>
+    <div class="row wrap" style="gap:10px;margin-top:10px">${tile(fmt(+b.inscrits||0),`inscrits (+${fmt(+b.nouveaux||0)} ce jour-là)`)}${tile(fmt(+b.actifs_jour||0),'élèves actifs ce jour-là')}${tile(fmt(+b.actifs_7j||0),'actifs sur 7 jours')}${tile(fmt(+b.quiz||0)+(b.moyenne!=null?` <span style="font-size:14px;font-weight:600">· ${f(b.moyenne)}/20</span>`:''),'quiz terminés · moyenne')}${tile(fmt(+b.premium||0),'Premium')}${tile(fmt(+b.signalements||0),'signalements')}</div>
+    <div class="tablewrap" style="margin-top:12px"><table class="t"><thead><tr><th>Filière · licence</th><th>Inscrits</th><th>Nouveaux</th><th>Actifs 7 j</th><th>Premium</th></tr></thead><tbody>
+      ${N.map(x=>`<tr><td><b>${esc(x.f)}</b> · ${esc(x.n)}</td><td class="num">${fmt(+x.inscrits||0)}</td><td class="num">${fmt(+x.nouveaux||0)}</td><td class="num">${fmt(+x.actifs_7j||0)}</td><td class="num">${fmt(+x.premium||0)}</td></tr>`).join('')}
+      ${sansFil?`<tr><td class="muted">Filière pas encore choisie</td><td class="num">${fmt(sansFil)}</td><td></td><td></td><td></td></tr>`:''}</tbody></table></div>
+    ${H.length>1?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">7 derniers jours</summary><div class="tablewrap"><table class="t"><thead><tr><th>Jour</th><th>Inscrits</th><th>Nouveaux</th><th>Actifs</th><th>Quiz</th><th>Moyenne</th></tr></thead><tbody>
+      ${H.map(x=>`<tr><td>${dfr(x.jour,{weekday:'short',day:'numeric',month:'short'})}</td><td class="num">${fmt(+x.inscrits||0)}</td><td class="num">${fmt(+x.nouveaux||0)}</td><td class="num">${fmt(+x.actifs_jour||0)}</td><td class="num">${fmt(+x.quiz||0)}</td><td class="num">${x.moyenne!=null?f(x.moyenne)+'/20':'—'}</td></tr>`).join('')}</tbody></table></div></details>`:''}
+    ${scx||REAL_T?`<p class="muted" style="font-size:12.5px;margin:10px 0 0">${scx}${scx&&REAL_T?' · ':''}${REAL_T?`📈 Statistiques d’usage calculées par Supabase à ${new Date(REAL_T).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}</p>`:''}
+  </div>`;
+}
 async function bilanCharger(){
   if(BIL.charge || MODE!=='supabase' || !SB) return; BIL.charge = true;
   try{ const {data,error} = await SB.rpc('bilan_semaine'); if(error) throw error; BIL.d = data; BIL.err = ''; }
