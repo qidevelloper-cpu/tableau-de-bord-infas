@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<!-- 07/12/2026 (audit de sécurité) : scripts seulement depuis cette adresse, aucun plugin, aucune redirection de formulaire -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Correcteurs Révision INFAS</title>
 <meta name="robots" content="noindex">
@@ -262,7 +264,7 @@ const PH = {};
 
 function charger(src){ return new Promise((ok, ko)=>{ const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ()=>ko(new Error('Pas de connexion internet.')); document.head.appendChild(s); }); }
 async function demarrer(){
-  try{ if(!window.supabase) await charger('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'); SB = window.supabase.createClient(SBC.url, SBC.key); }
+  try{ if(!window.supabase) await charger('lib/supabase-js-2.45.4.js'); SB = window.supabase.createClient(SBC.url, SBC.key); }
   catch(e){ return vue(`<div class="card"><p class="msg bad">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Réessayer</button></div>`); }
   let session = null; try{ ({data:{session}} = await SB.auth.getSession()); }catch(e){ return erreur(e, demarrer); } if(!session) return connexion();
   entrer();
@@ -302,10 +304,12 @@ function connexionCode(N){ let k = null, code = '';
     let r = null, er = null; try{ const x = await SB.rpc('connexion_code', {p_k:k, p_code:code}); r = x.data; er = x.error; }catch(e){ er = e; }
     if(er || !r){ enCours = false; code = ''; maj(); return $('#cxm').innerHTML = `<p class="msg bad" style="text-align:center">${reseau(er) ? '📶 Connexion internet trop faible : réessaie.' : 'Connexion impossible pour l’instant.'}</p>`; }
     if(!r.ok){ enCours = false; code = ''; maj(); const p = $('#pts'); p.classList.remove('non'); void p.offsetWidth; p.classList.add('non');
-      return $('#cxm').innerHTML = `<p class="msg bad" style="text-align:center">${r.raison==='bloque' ? `🔒 Trop d’essais : réessaie dans ${r.minutes||15} minute${(r.minutes||15)>1?'s':''}.` : r.raison==='code' ? `Code incorrect.${r.reste!=null && r.reste<=2 ? ' Encore '+r.reste+' essai'+(r.reste>1?'s':'')+'.' : ''}` : 'Ce compte n’est plus actif : demande à l’administrateur.'}</p>`; }
+      return $('#cxm').innerHTML = `<p class="msg bad" style="text-align:center">${r.raison==='bloque' ? `🔒 Trop d’essais : réessaie dans ${dureeBloc(r.minutes||15)}. Daniel peut te débloquer en changeant ton code.` : r.raison==='code' ? `Code incorrect.${r.reste!=null && r.reste<=2 ? ' Encore '+r.reste+' essai'+(r.reste>1?'s':'')+'.' : ''}` : 'Ce compte n’est plus actif : demande à l’administrateur.'}</p>`; }
     const {error} = await SB.auth.signInWithPassword({email:r.email, password:r.mdp});
     if(error){ enCours = false; code = ''; maj(); return $('#cxm').innerHTML = `<p class="msg bad" style="text-align:center">${reseau(error) ? '📶 Connexion internet trop faible : réessaie.' : 'Connexion impossible : '+esc(error.message)}</p>`; }
     entrer(); }); }
+/* 07/12/2026 : le blocage double à chaque code faux (supabase/correcteurs/9_code_renforce.sql) : durée en minutes ou en heures */
+function dureeBloc(m){ m = Math.max(1, Math.round(m)); if(m < 60) return m+' minute'+(m>1?'s':''); const h = Math.round(m/60); return h+' heure'+(h>1?'s':''); }
 function connexionEmail(err){
   vue(`<div class="card"><h2>Connexion</h2><p class="muted small" style="margin:0 0 10px">Utilise l’e-mail et le mot de passe de ton compte Révision INFAS (celui de l’appli). Daniel doit d’abord avoir ajouté ton e-mail à l’équipe.</p>
     <form id="lf" class="col" autocomplete="on"><input class="field" id="le" type="email" placeholder="E-mail" autocomplete="username" required><input class="field" id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
