@@ -636,7 +636,7 @@ const MAP = [
 const VIRTUAL = [
   {t:'access_rules', id:'cle', rows:db=>Object.entries(db.access.regles).map(([cle,v])=>({cle, acces:v.acces, quota_gratuit:v.quotaGratuit==null?null:v.quotaGratuit}))},
   {t:'app_settings', id:'cle', noDelete:true, rows:db=>[
-    {cle:'public.access', valeur:Object.assign({defaut:db.access.defaut, version:db.access.version, misAJour:db.access.misAJour, questions:db.access.questions||{}, plusapp:db.access.plusapp||{}}, db.access.promo?{promo:db.access.promo}:{}, db.access.fincorr&&Object.keys(db.access.fincorr).length?{fincorr:db.access.fincorr}:{}, db.access.nosig&&Object.keys(db.access.nosig).length?{nosig:db.access.nosig}:{}, db.access.offres&&typeof db.access.offres==='object'?{offres:db.access.offres}:{}, db.access.contact&&typeof db.access.contact==='object'?{contact:db.access.contact}:{}, db.access.countdownAux&&db.access.countdownAux.d?{countdownAux:db.access.countdownAux}:{}, Array.isArray(db.access.deuxFilieres)&&db.access.deuxFilieres.length?{deuxFilieres:db.access.deuxFilieres}:{})},
+    {cle:'public.access', valeur:Object.assign({defaut:db.access.defaut, version:db.access.version, misAJour:db.access.misAJour, questions:db.access.questions||{}, plusapp:db.access.plusapp||{}}, db.access.promo?{promo:db.access.promo}:{}, db.access.fincorr&&Object.keys(db.access.fincorr).length?{fincorr:db.access.fincorr}:{}, db.access.nosig&&Object.keys(db.access.nosig).length?{nosig:db.access.nosig}:{}, db.access.offres&&typeof db.access.offres==='object'?{offres:db.access.offres}:{}, db.access.contact&&typeof db.access.contact==='object'?{contact:db.access.contact}:{}, db.access.countdownAux&&db.access.countdownAux.d?{countdownAux:db.access.countdownAux}:{}, db.access.countdown&&db.access.countdown.d?{countdown:db.access.countdown}:{}, db.access.motiv&&Object.keys(db.access.motiv).length?{motiv:db.access.motiv}:{}, Array.isArray(db.access.deuxFilieres)&&db.access.deuxFilieres.length?{deuxFilieres:db.access.deuxFilieres}:{})},
     {cle:'goals', valeur:db.goals},
     {cle:'demo_stats', valeur:db.stats},
     {cle:'meta', valeur:{demo:!!db.meta.demo}},
@@ -692,7 +692,7 @@ const SupabaseSource = {
     const rawRules = await fetchAll('access_rules'), rawSettings = await fetchAll('app_settings');
     rawRules.forEach(r=>{ db.access.regles[r.cle] = r.quota_gratuit==null ? {acces:r.acces} : {acces:r.acces, quotaGratuit:r.quota_gratuit}; });
     rawSettings.forEach(r=>{
-      if(r.cle==='public.access'){ if(r.valeur.promo && typeof r.valeur.promo==='object') db.access.promo = r.valeur.promo; db.access.fincorr = (r.valeur.fincorr && typeof r.valeur.fincorr==='object') ? r.valeur.fincorr : {}; db.access.nosig = (r.valeur.nosig && typeof r.valeur.nosig==='object') ? r.valeur.nosig : {}; db.access.offres = (r.valeur.offres && typeof r.valeur.offres==='object') ? r.valeur.offres : null; db.access.contact = (r.valeur.contact && typeof r.valeur.contact==='object') ? r.valeur.contact : null; db.access.countdownAux = (r.valeur.countdownAux && typeof r.valeur.countdownAux==='object') ? r.valeur.countdownAux : null; db.access.deuxFilieres = Array.isArray(r.valeur.deuxFilieres) ? r.valeur.deuxFilieres : [];   /* comptes « deux filières » (SQL) : gardés tels quels */ db.access.defaut = r.valeur.defaut||'gratuit'; db.access.version = r.valeur.version||1; db.access.misAJour = r.valeur.misAJour||db.access.misAJour; db.access.questions = (r.valeur.questions&&typeof r.valeur.questions==='object')?r.valeur.questions:{}; db.access.plusapp = (r.valeur.plusapp&&typeof r.valeur.plusapp==='object')?r.valeur.plusapp:{}; }
+      if(r.cle==='public.access'){ if(r.valeur.promo && typeof r.valeur.promo==='object') db.access.promo = r.valeur.promo; db.access.fincorr = (r.valeur.fincorr && typeof r.valeur.fincorr==='object') ? r.valeur.fincorr : {}; db.access.nosig = (r.valeur.nosig && typeof r.valeur.nosig==='object') ? r.valeur.nosig : {}; db.access.offres = (r.valeur.offres && typeof r.valeur.offres==='object') ? r.valeur.offres : null; db.access.contact = (r.valeur.contact && typeof r.valeur.contact==='object') ? r.valeur.contact : null; db.access.countdownAux = (r.valeur.countdownAux && typeof r.valeur.countdownAux==='object') ? r.valeur.countdownAux : null; db.access.countdown = (r.valeur.countdown && typeof r.valeur.countdown==='object') ? r.valeur.countdown : null; db.access.motiv = (r.valeur.motiv && typeof r.valeur.motiv==='object') ? r.valeur.motiv : null; db.access.deuxFilieres = Array.isArray(r.valeur.deuxFilieres) ? r.valeur.deuxFilieres : [];   /* comptes « deux filières » (SQL) : gardés tels quels */ db.access.defaut = r.valeur.defaut||'gratuit'; db.access.version = r.valeur.version||1; db.access.misAJour = r.valeur.misAJour||db.access.misAJour; db.access.questions = (r.valeur.questions&&typeof r.valeur.questions==='object')?r.valeur.questions:{}; db.access.plusapp = (r.valeur.plusapp&&typeof r.valeur.plusapp==='object')?r.valeur.plusapp:{}; }
       if(r.cle==='goals' && Array.isArray(r.valeur)) db.goals = r.valeur;
       if(r.cle==='demo_stats' && r.valeur && r.valeur.daily) db.stats = r.valeur;
       if(r.cle==='meta' && r.valeur) db.meta.demo = !!r.valeur.demo;
@@ -4280,6 +4280,7 @@ function regle(cle, config) {
 }`;
   return headHTML('Réglages', 'Offres, objectifs, données et journal des actions.') + `
   <div id="dvcard">${dvHTML()}</div>
+  ${accueilEleveHTML()}
   <div class="grid accgrid">
     <div class="card"><div class="cardhead"><div class="grow"><h3>Pass Premium</h3><p class="sub">Prix payés par les élèves, et pass que tu peux offrir.</p></div></div>
       <div class="tablewrap"><table class="t"><thead><tr><th>Nom</th><th>Jours</th><th>Prix (FCFA)</th><th>Actif</th></tr></thead><tbody>
@@ -4309,7 +4310,67 @@ function regle(cle, config) {
     </tbody></table></div></div>`;
   AFTER.reglages.snippet = snippet;
 };
-AFTER.reglages = ()=>{ bindDv(); if(MODE==='supabase' && !Array.isArray(DVF)) dvLire();
+/* ---------- ACCUEIL DE L'ÉLÈVE : date du prochain D.E et messages de motivation (public.access → countdown, motiv) ----------
+   MOTIV = liste d'origine, identique à celle de l'appli (contrôlé par t_motivation.py). Une liste non modifiée n'est pas envoyée. */
+const MOTIV={jour:["💪🏾 Dix questions aujourd’hui, c’est dix questions de moins le jour du D.E.",
+  "☕ Le café réveille. Les QCM aussi.",
+  "📚 Ton cours t’attend. Il ne va pas se réviser tout seul.",
+  "🐢 Lentement, mais tous les jours : c’est comme ça qu’on arrive.",
+  "📱 Tu as déjà le téléphone en main. Fais une petite série avant les statuts.",
+  "🩺 Ton futur patient compte sur ce que tu apprends aujourd’hui.",
+  "🎯 Une seule matière aujourd’hui, mais bien faite.",
+  "😄 Le lit est confortable. La réussite aussi.",
+  "🔁 Refais une question ratée hier. Aujourd’hui, elle est à toi.",
+  "🌱 Hier tu ne savais pas. Aujourd’hui tu sais un peu plus. Continue.",
+  "⏰ Tu as quinze minutes ? C’est assez pour une série.",
+  "🧠 Se tromper ici, c’est éviter de se tromper à l’examen.",
+  "🚌 Dans le gbaka ou en salle d’attente : une série, et la journée est gagnée.",
+  "🤝 Révise avec un ami. À deux, on oublie moins.",
+  "🏁 Commencer, c’est le plus dur. Une question, et c’est lancé.",
+  "📝 Lis bien l’énoncé. Souvent, la réponse commence là.",
+  "😅 « Je commence demain » : tu l’as déjà dit hier.",
+  "💉 Une petite dose chaque jour. Aucun risque de surdosage.",
+  "🔥 Garde ta flamme : une série aujourd’hui, et elle continue.",
+  "🌙 Une dernière série, puis au lit. Le sommeil aide aussi à retenir.",
+  "👩🏾‍⚕️ La blouse blanche se mérite. Tu es sur le bon chemin.",
+  "🎧 Fatigué de lire ? Écoute une correction.",
+  "🧩 Une notion difficile ? Découpe-la en petits morceaux.",
+  "🏆 Ne te compare pas aux autres. Compare-toi à toi, la semaine passée.",
+  "📖 Ouvre la matière que tu évites. C’est elle qui a le plus à te donner.",
+  "😎 Le D.E est sérieux. Toi aussi.",
+  "🧮 Une formule par jour, et les calculs de dose font moins peur.",
+  "👨‍👩‍👧 Pense à ceux qui seront fiers de toi. Puis fais une série.",
+  "✍🏾 Écris la réponse avec tes mots : tu la retiendras mieux.",
+  "🌤️ Une mauvaise note hier ? Elle t’a montré quoi réviser.",
+  "🚀 Aujourd’hui, essaie un sujet en entier."],
+ haut:["🔥 Belle série, {prénom} ! Le jury n’est pas prêt pour toi.",
+  "👑 Très fort, {prénom}. Garde ce rythme.",
+  "🎉 Excellent ! Essaie maintenant une matière plus difficile."],
+ moyen:["👏🏾 C’est bien, {prénom}. Encore quelques erreurs à corriger.",
+  "📈 Tu as la moyenne. Refais tes questions ratées pour monter.",
+  "💪🏾 Bonne base ! La prochaine série sera meilleure."],
+ bas:["🌱 Pas de panique, {prénom}. Mieux vaut se tromper ici qu’au D.E.",
+  "🔁 Lis les corrections, puis refais les questions ratées.",
+  "🤝 C’est difficile aujourd’hui, mais tu as révisé. Continue demain."]};
+const MOTIV_L = {jour:['Message du jour (accueil)','Un message par jour, tiré au hasard.'], haut:['Après un sujet : 16/20 et plus',''], moyen:['Après un sujet : de 10 à 15,9/20',''], bas:['Après un sujet : moins de 10/20','']};
+function accueilEleveHTML(){ const c = DB.access.countdown || {}, m = DB.access.motiv || {};
+  return `<div class="card" style="margin-bottom:18px"><div class="cardhead"><div class="grow"><h3>🎓 Date du prochain D.E</h3><p class="sub">Compte à rebours sur l’accueil (« J-45 »). Une fois la date passée, plus rien ne s’affiche. Les auxiliaires ont leur propre date, page Auxiliaires.</p></div></div>
+    <div class="codeform"><div style="flex:1 1 220px"><label class="lbl" for="cdT">Titre</label><input class="field" id="cdT" maxlength="60" value="${esc(c.t||'Avant le D.E')}"></div>
+    <div><label class="lbl" for="cdD">Date du D.E</label><input class="field" id="cdD" type="date" value="${esc(c.d||'')}"></div>
+    <div style="align-self:flex-end"><button class="btn pri" id="cdGo">Enregistrer</button></div></div></div>
+  <div class="card" style="margin-bottom:18px"><div class="cardhead"><div class="grow"><h3>💪 Messages de motivation</h3><p class="sub">Un message par ligne, avec son emoji au début. Écrivez {prénom} pour afficher le prénom de l’élève. Une case vidée reprend la liste d’origine.</p></div></div>
+    ${Object.entries(MOTIV_L).map(([k,[t,d]])=>`<label class="lbl" for="mot_${k}" style="margin-top:12px;display:block">${t}${d?` <span class="cnote">${d}</span>`:''}</label><textarea class="field" id="mot_${k}" rows="${k==='jour'?10:4}" style="width:100%">${esc((m[k]||MOTIV[k]).join('\n'))}</textarea>`).join('')}
+    <div style="margin-top:12px"><button class="btn pri" id="motGo">Enregistrer les messages</button></div></div>`; }
+function bindAccueilEleve(){
+  const enreg = (a,b,t)=>{ DB.access.version++; DB.access.misAJour = new Date().toISOString(); persist(); audit(a,b); render(); toast(t); };
+  $('#cdGo').onclick = ()=>{ const d = $('#cdD').value, t = $('#cdT').value.trim().slice(0,60) || 'Avant le D.E';
+    if(d && d < new Date().toISOString().slice(0,10)){ toast('Cette date est déjà passée.'); return; }
+    DB.access.countdown = d ? {t, d} : null; enreg(d?'Date du prochain D.E réglée':'Date du prochain D.E retirée', d||'', d?'Date du D.E enregistrée.':'Compte à rebours retiré.'); };
+  $('#motGo').onclick = ()=>{ const m = {};
+    Object.keys(MOTIV_L).forEach(k=>{ const L = [...new Set($('#mot_'+k).value.split('\n').map(x=>x.trim().slice(0,200)).filter(Boolean))].slice(0,100); if(L.length && JSON.stringify(L)!==JSON.stringify(MOTIV[k])) m[k] = L; });
+    DB.access.motiv = Object.keys(m).length ? m : null; enreg('Messages de motivation modifiés', Object.keys(m).join(', ')||'liste d’origine', 'Messages enregistrés.'); };
+}
+AFTER.reglages = ()=>{ bindDv(); bindAccueilEleve(); if(MODE==='supabase' && !Array.isArray(DVF)) dvLire();
   document.querySelectorAll('[data-plan]').forEach(el=>el.onchange=()=>{ const p=DB.plans.find(x=>x.id===el.dataset.plan), k=el.dataset.k; p[k]= k==='actif'?el.checked : k==='nom'?el.value : Math.max(0,+el.value||0); persist(); audit('Pass modifié', p.nom); toast('Pass enregistré.'); });
   document.querySelectorAll('[data-goal]').forEach(el=>el.onchange=()=>{ const g=DB.goals.find(x=>x.id===el.dataset.goal), k=el.dataset.k; g[k]= k==='cible'?Math.max(1,+el.value||1):el.value; persist(); toast('Objectif enregistré.'); });
   $('#expall').onclick=()=>{ download(`sauvegarde-admin-${new Date().toISOString().slice(0,10)}.json`, DB); toast('Sauvegarde téléchargée.'); };
