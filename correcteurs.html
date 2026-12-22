@@ -246,6 +246,7 @@ main{padding-bottom:120px}
 <nav id="bnav" hidden aria-label="Navigation"></nav>
 <div id="tiroir" aria-hidden="true"><div class="fond"></div><nav id="nav" aria-label="Rubriques"></nav></div>
 <div id="toast" role="status"></div>
+<script src="lib/double-verification.js"></script>
 <script>
 /* Page des correcteurs (téléphone). Données : supabase/correcteurs/1_correcteurs.sql (dossiers_liste, donner_avis, signal_qid_fixer).
    Aucun secret : seule la clé publique Supabase (la même que dans l'appli des élèves) figure ici. */
@@ -323,9 +324,13 @@ function connexionEmail(err){
 $('#out').onclick = async ()=>{ try{ await SB.auth.signOut(); }catch(e){} location.reload(); };
 async function entrer(){
   vue('<div class="card"><p class="muted" style="margin:0">Chargement des dossiers…</p></div>');
+  /* administrateur avec double vérification : le code avant tout (lib/double-verification.js) */
+  const codeAdmin = ()=>DV.ecran(SB, h=>vue(`<div class="card">${h.replace(/h1>/g,'h2>')}</div>`), entrer, async ()=>{ try{ await SB.auth.signOut(); }catch(e){} location.reload(); });
+  try{ if(await DV.besoin(SB)) return codeAdmin(); }catch(e){}
   const {data, error} = await rpc('correcteur_moi');
   if(error) return /correcteur_moi|function|schema/i.test(error.message) ? vue('<div class="card"><p class="msg bad">L’espace des correcteurs n’est pas encore activé.</p></div>') : erreur(error, entrer);
   MOI = data; $('#out').hidden = false; $('#menu').hidden = !(MOI.correcteur || MOI.admin); $('#qui').textContent = ' · ' + (MOI.nom || MOI.email);
+  if(!MOI.correcteur && !MOI.admin){ try{ if(await DV.besoin(SB, true)) return codeAdmin(); }catch(e){} }
   if(!MOI.correcteur && !MOI.admin) return vue(`<div class="card"><h2>Compte pas encore dans l’équipe</h2><p>Le compte <b>${esc(MOI.email)}</b> est connecté, mais il n’est pas (ou plus) dans l’équipe de correction. Demande à Daniel de l’ajouter, puis recharge cette page.</p><button class="btn" onclick="location.reload()">Recharger</button></div>`);
   if(MOI.correcteur && !MOI.admin && 'filiere' in MOI && !MOI.filiere){ let lp = null; try{ lp = localStorage.getItem('ri_corr_prof'); }catch(e){} if(lp) profil(lp, true); else return choisirProfil(true); }
   presence(); chargerAppli(); await dossiers(); if(ALERTE.perm==='granted') abonner();

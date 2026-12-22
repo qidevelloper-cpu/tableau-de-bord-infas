@@ -462,6 +462,7 @@ a.btn{text-decoration:none}
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="filein" accept="application/json,.json" hidden>
 
+<script src="lib/double-verification.js"></script>
 <script>
 "use strict";
 /* =========================================================
@@ -4278,6 +4279,7 @@ function regle(cle, config) {
   return config.defaut;
 }`;
   return headHTML('Réglages', 'Offres, objectifs, données et journal des actions.') + `
+  <div id="dvcard">${dvHTML()}</div>
   <div class="grid accgrid">
     <div class="card"><div class="cardhead"><div class="grow"><h3>Pass Premium</h3><p class="sub">Prix payés par les élèves, et pass que tu peux offrir.</p></div></div>
       <div class="tablewrap"><table class="t"><thead><tr><th>Nom</th><th>Jours</th><th>Prix (FCFA)</th><th>Actif</th></tr></thead><tbody>
@@ -4307,7 +4309,7 @@ function regle(cle, config) {
     </tbody></table></div></div>`;
   AFTER.reglages.snippet = snippet;
 };
-AFTER.reglages = ()=>{
+AFTER.reglages = ()=>{ bindDv(); if(MODE==='supabase' && !Array.isArray(DVF)) dvLire();
   document.querySelectorAll('[data-plan]').forEach(el=>el.onchange=()=>{ const p=DB.plans.find(x=>x.id===el.dataset.plan), k=el.dataset.k; p[k]= k==='actif'?el.checked : k==='nom'?el.value : Math.max(0,+el.value||0); persist(); audit('Pass modifié', p.nom); toast('Pass enregistré.'); });
   document.querySelectorAll('[data-goal]').forEach(el=>el.onchange=()=>{ const g=DB.goals.find(x=>x.id===el.dataset.goal), k=el.dataset.k; g[k]= k==='cible'?Math.max(1,+el.value||1):el.value; persist(); toast('Objectif enregistré.'); });
   $('#expall').onclick=()=>{ download(`sauvegarde-admin-${new Date().toISOString().slice(0,10)}.json`, DB); toast('Sauvegarde téléchargée.'); };
@@ -4398,6 +4400,67 @@ function bindSupabaseCard(){
     location.reload();
   };
 }
+/* ---------- Double vérification et mot de passe de l'administrateur (22/12/2026 ; lib/double-verification.js, supabase/outils/7_securite.sql) ---------- */
+let DVF = null;   // téléphones enregistrés (null = pas encore lus)
+const DV_NOMS = ['Téléphone principal', 'Téléphone de secours'];
+function dvHTML(){
+  if(MODE!=='supabase') return '';
+  const L = Array.isArray(DVF) ? DVF.filter(f=>f.status==='verified') : null, on = L && L.length;
+  const jour = t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  return `<div class="card" style="margin-bottom:18px"><div class="cardhead"><div class="grow"><h3>🔐 Double vérification</h3></div>${L?`<span class="pill ${on?'ok':''}">${on?'✅ Activée':'Pas activée'}</span>`:''}</div>
+    ${DVF==='err'?'<p class="muted">Impossible de lire l’état pour l’instant. Recharge la page.</p>':!L?'<p class="muted">Chargement…</p>':on?`<p class="muted">Sans ton téléphone, personne ne peut entrer dans le tableau de bord, même avec ton mot de passe.</p>
+      ${L.map(f=>`<div style="border-top:1px solid var(--line);padding:12px 0"><b>📱 ${esc(f.friendly_name||'Téléphone')}</b><div class="muted">Ajouté le ${jour(f.created_at)}</div></div>`).join('')}
+      ${L.length<2?`<div style="border:2px solid var(--amber,#E89A2C);border-radius:14px;padding:12px;margin-bottom:12px"><b>⚠️ Pas encore de téléphone de secours</b><div class="muted" style="margin:4px 0 10px">Si tu perds ton téléphone, c’est lui qui te permettra d’entrer.</div><button class="btn pri" id="dvadd" style="width:100%;justify-content:center">Ajouter un 2e téléphone</button></div>`:''}
+      <button class="btn sm" id="dvoff">Désactiver</button>`:`<p class="muted">Pour entrer, il faudra ton mot de passe et un code affiché sur ton téléphone. Un voleur de mot de passe reste dehors.</p><button class="btn pri" id="dvadd" style="width:100%;justify-content:center">Activer la double vérification</button>`}
+    <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px"><b>🔑 Mot de passe</b><div class="muted" style="margin:4px 0 10px">Long, et utilisé nulle part ailleurs.</div><button class="btn" id="mdpch">Changer mon mot de passe</button></div></div>`;
+}
+async function dvLire(){ try{ DVF = await DV.facteurs(SB); }catch(e){ DVF = 'err'; } dvPeindre(); }
+function dvPeindre(){ const el = $('#dvcard'); if(el){ el.innerHTML = dvHTML(); bindDv(); } }
+function bindDv(){
+  if(MODE!=='supabase') return;
+  if($('#dvadd')) $('#dvadd').onclick = dvActiver;
+  if($('#dvoff')) $('#dvoff').onclick = ()=>confirmModal('Désactiver la double vérification ?', 'Le mot de passe suffira de nouveau pour entrer dans le tableau de bord.', 'Désactiver', async ()=>{
+    closeModal(); try{ for(const f of await DV.facteurs(SB)){ const {error} = await SB.auth.mfa.unenroll({factorId:f.id}); if(error) throw error; } await SB.auth.refreshSession(); toast('Double vérification désactivée.'); }catch(e){ toast(DV.frErreur(e)); } dvLire(); });
+  if($('#mdpch')) $('#mdpch').onclick = mdpChanger;
+}
+async function dvActiver(){
+  try{
+    const L = await DV.facteurs(SB), V = L.filter(f=>f.status==='verified');
+    for(const f of L.filter(f=>f.status!=='verified')) await SB.auth.mfa.unenroll({factorId:f.id});   // activation commencée puis abandonnée
+    const nom = DV_NOMS.find(n=>!V.some(f=>f.friendly_name===n)) || 'Téléphone '+(V.length+1);
+    const {data, error} = await SB.auth.mfa.enroll({factorType:'totp', friendlyName:nom, issuer:'Révision INFAS'}); if(error) throw error;
+    openModal(`<h3>🔐 ${V.length?'Ajouter le téléphone de secours':'Activer la double vérification'}</h3><p class="muted" style="margin:0 0 12px">${V.length?'Fais ces étapes sur le 2e téléphone.':'À faire une seule fois, environ 2 minutes.'}</p>
+      <p style="margin:0 0 6px"><b>1.</b> Installe <b>Google Authenticator</b> sur ${V.length?'le 2e téléphone':'ton téléphone'}.</p><p style="margin:0 0 8px"><b>2.</b> Dans cette appli, touche <b>+</b> puis scanne ce carré, ou colle la clé.</p>
+      <img class="dvqr" id="dvqr" alt="Carré à scanner avec Google Authenticator"><button class="btn" id="dvcle" style="width:100%;justify-content:center;margin:12px 0 14px">📋 Copier la clé (si tu es sur ton téléphone)</button><div id="dvtx"></div>
+      <p style="margin:0"><b>3.</b> Écris le code à 6 chiffres affiché :</p>${DV.cases()}<div id="dvm"></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="dvnon">Annuler</button><button class="btn pri" id="dvok" style="flex:1;justify-content:center">Activer</button></div>`);
+    DV.style(); const q = data.totp.qr_code, k = q.indexOf(','); $('#dvqr').src = q.startsWith('data:') ? q.slice(0,k+1)+encodeURIComponent(q.slice(k+1)) : q;
+    $('#dvcle').onclick = async ()=>{ try{ await navigator.clipboard.writeText(data.totp.secret); toast('Clé copiée : colle-la dans Google Authenticator.'); }catch(e){ $('#dvtx').innerHTML = `<pre class="code" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(data.totp.secret)}</pre>`; } };
+    $('#dvnon').onclick = ()=>{ closeModal(); $('#modal').innerHTML = ''; SB.auth.mfa.unenroll({factorId:data.id}).catch(()=>{}); };
+    DV.brancher(async code=>{ const r = await DV.verifier(SB, code, [data]); if(r===true){ closeModal(); $('#modal').innerHTML = ''; toast(V.length?'Téléphone de secours ajouté ✅':'Double vérification activée ✅'); dvLire(); } return r; });
+  }catch(e){ toast(DV.frErreur(e)); }
+}
+function mdpChanger(){
+  openModal(`<h3>🔑 Changer mon mot de passe</h3><form id="mdpf"><input type="email" autocomplete="username" value="${esc(SB_EMAIL)}" hidden>
+    <label class="lbl" for="mdpa">Mot de passe actuel</label><input class="field" id="mdpa" type="password" autocomplete="current-password" required>
+    <label class="lbl" for="mdpn">Nouveau mot de passe (12 caractères au moins)</label><input class="field" id="mdpn" type="password" autocomplete="new-password" minlength="12" required>
+    <label class="lbl" for="mdpr">Le nouveau, encore une fois</label><input class="field" id="mdpr" type="password" autocomplete="new-password" required>
+    <label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="mdpv"> Voir ce que j’écris</label><p class="muted" style="font-size:13.5px">Idée : 4 ou 5 mots sans rapport, avec un chiffre. Tes autres appareils seront déconnectés.</p><div id="mdpm"></div>
+    <div class="row" style="margin-top:12px"><button class="btn" type="button" id="mdpx">Annuler</button><button class="btn pri" type="submit" style="flex:1;justify-content:center">Changer</button></div></form>`);
+  const dire = (t,ok)=>{ $('#mdpm').innerHTML = `<div class="msg ${ok?'ok':'bad'}">${esc(t)}</div>`; }, fin = ()=>{ closeModal(); $('#modal').innerHTML = ''; };
+  $('#mdpx').onclick = fin; $('#mdpv').onchange = e=>['mdpa','mdpn','mdpr'].forEach(i=>$('#'+i).type = e.target.checked?'text':'password');
+  let occupe = false;
+  $('#mdpf').onsubmit = async e=>{ e.preventDefault(); if(occupe) return; const a = $('#mdpa').value, n = $('#mdpn').value;
+    if(n.length<12) return dire('12 caractères au moins.'); if(n!==$('#mdpr').value) return dire('Les deux nouveaux mots de passe sont différents.'); if(n===a) return dire('Choisis un mot de passe différent de l’actuel.');
+    occupe = true; dire('Vérification…', 1);
+    try{ // l'actuel est vérifié à part, sans toucher à la session ouverte
+      const c = getCfg(), T = window.supabase.createClient(c.url.trim().replace(/\/+$/,''), c.key.trim(), {auth:{persistSession:false, autoRefreshToken:false, storageKey:'ri-verif-mdp'}});
+      const v = await T.auth.signInWithPassword({email:SB_EMAIL, password:a}); if(v.error){ dire(/invalid/i.test(v.error.message)?'Le mot de passe actuel est incorrect.':DV.frErreur(v.error)); return; }
+      await T.auth.signOut({scope:'local'}).catch(()=>{});
+      const {error} = await SB.auth.updateUser({password:n}); if(error){ dire(/different|same/i.test(error.message)?'Choisis un mot de passe différent de l’actuel.':/weak|pwned|leaked/i.test(error.message)?'Ce mot de passe est trop connu : choisis-en un autre.':'Refusé : '+error.message); return; }
+      await SB.auth.signOut({scope:'others'}).catch(()=>{}); fin(); toast('Mot de passe changé ✅');
+    }catch(x){ dire(DV.frErreur(x)); }finally{ occupe = false; } };
+}
 async function signOut(){ try{ if(SB) await SB.auth.signOut(); }catch(e){} location.reload(); }
 async function pushLocalToSupabase(){
   const local = LocalSource.load();
@@ -4451,8 +4514,11 @@ async function enterSupabase(){
     const {data:{session}} = await SB.auth.getSession();
     if(!session) return showLogin();
     SB_EMAIL = session.user.email || '';
+    const codeAdmin = ()=>DV.ecran(SB, lockedView, enterSupabase, signOut);
+    if(await DV.besoin(SB)) return codeAdmin();
     const {data:isAdm, error} = await SB.rpc('is_admin');
     if(error) throw error;
+    if(!isAdm && await DV.besoin(SB, true)) return codeAdmin();
     if(!isAdm) return showProblem('Accès réservé', `Le compte ${esc(SB_EMAIL)} n’a pas accès au tableau de bord. Déconnectez-vous puis connectez-vous avec le compte administrateur.`);
     DB = await SupabaseSource.load();
     MODE = 'supabase'; source = SupabaseSource; setSync('ok'); await loadReal();
