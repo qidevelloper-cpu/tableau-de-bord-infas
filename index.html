@@ -1182,6 +1182,7 @@ VIEWS.overview = ()=>{
   ${bilanCard()}
   <div id="instcard">${instHTML()}</div>
   <div id="vitcard">${vitHTML()}</div>
+  <div id="errcard">${errHTML()}</div>
   <div class="grid kpis">
     <div class="hero">
       <div class="lab">Élèves inscrits</div>
@@ -1231,8 +1232,9 @@ AFTER.overview = ()=>{
   if(!PRES || Date.now()-PRES_T>25e3) loadPresence();
   if(MODE==='supabase' && (!INST || Date.now()-INST_T>5*60e3)) loadInst();
   if(MODE==='supabase' && (!VIT || Date.now()-VIT_T>5*60e3)) loadVit();
+  if(MODE==='supabase' && (!ERR || Date.now()-ERR_T>5*60e3)) loadErr();
   document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{ UI.period=+b.dataset.period; render(); });
-  bindUserRows(); bindLive(); bindCnx(); bindBilan(); bindVit(); const ra = $('#recall'); if(ra) ra.onclick = ()=>{ UI.recAll = !UI.recAll; render(); };
+  bindUserRows(); bindLive(); bindCnx(); bindBilan(); bindVit(); bindErr(); const ra = $('#recall'); if(ra) ra.onclick = ()=>{ UI.recAll = !UI.recAll; render(); };
 };
 /* ---------- Venus de la vitrine revisioninfas.org (supabase/outils/5_venus_de_la_vitrine.sql) ----------
    L'appli enregistre « arrivee_vitrine » quand un étudiant arrive par un lien du site vitrine (?src=vitrine&via=…). */
@@ -1259,6 +1261,39 @@ function vitHTML(){
     ${J.length?`<div style="display:flex;align-items:flex-end;gap:3px;height:60px;margin:12px 0 4px">${jours}</div><div class="muted" style="font-size:12px">Téléphones arrivés par jour</div>`:'<p class="muted">Aucune arrivée pour l’instant : les liens de la vitrine portent la marque depuis sa dernière publication.</p>'}
     ${B.length?`<div style="margin-top:12px"><b style="font-size:13.5px">Par bouton</b>${B.map(b=>`<div style="display:grid;grid-template-columns:minmax(0,11em) 1fr auto;gap:8px;align-items:center;margin-top:6px;font-size:13.5px"><span>${esc(VIT_BOUTONS[b.via]||b.via)}</span><span style="height:8px;border-radius:9px;background:var(--line)"><span style="display:block;height:8px;border-radius:9px;background:var(--violet);width:${Math.round(b.n*100/tb)}%"></span></span><b class="num">${fmt(b.n)}</b></div>`).join('')}</div>`:''}
     ${S.length?`<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;font-size:13.5px">🎯 J ouverts depuis la vitrine · ${S.length}</summary>${S.map(x=>`<div style="display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:5px 0;border-top:1px solid var(--line)"><span>${esc(String(x.j).toUpperCase())}</span><b class="num">${fmt(x.n)}</b></div>`).join('')}</details>`:''}
+  </div>`;
+}
+/* ---------- Erreurs chez les élèves (supabase/outils/6_erreurs_appli.sql) ----------
+   L'appli enregistre « erreur_appli » (code E-XXXX, endroit, message, version, téléphone, écran de secours ou non). */
+let ERR = null, ERR_T = 0, ERR_J = 7, ERR_CODE = '', ERR_TROUVE = null;
+async function loadErr(){
+  if(MODE!=='supabase'||!SB){ ERR = null; return; }
+  try{ const {data,error} = await SB.rpc('stats_erreurs', {p_jours:ERR_J, p_code:ERR_CODE||null}); ERR = error ? {err: /stats_erreurs|function|PGRST/i.test(error.message||'') ? 'sql' : 'reseau'} : (data||{}); ERR_TROUVE = ERR&&!ERR.err&&ERR_CODE ? (ERR.code||false) : null; }
+  catch(e){ ERR = {err:'reseau'}; }
+  ERR_T = Date.now(); const el = document.getElementById('errcard'); if(el){ el.innerHTML = errHTML(); bindErr(); }
+}
+function bindErr(){
+  document.querySelectorAll('[data-errj]').forEach(b=>b.onclick=()=>{ ERR_J=+b.dataset.errj; ERR=null; const el=document.getElementById('errcard'); if(el) el.innerHTML=errHTML(); loadErr(); });
+  const f = document.getElementById('errcode'); if(f) f.onsubmit = e=>{ e.preventDefault(); ERR_CODE = String(f.elements.c.value||'').trim().toUpperCase(); loadErr(); };
+}
+function errDepuis(t){ const m = Math.max(0, Math.round((Date.now()-new Date(t).getTime())/60e3)); return m<60 ? `il y a ${m} min` : m<1440 ? `il y a ${Math.round(m/60)} h` : `il y a ${Math.round(m/1440)} j`; }
+function errHTML(){
+  if(MODE!=='supabase') return '';
+  const X = ERR, tete = `<div class="live-top"><b>🧯 Erreurs chez les élèves</b><span class="chips" role="group" aria-label="Période">${[7,30,90].map(j=>`<button class="chip ${ERR_J===j?'on':''}" data-errj="${j}">${j} j</button>`).join('')}</span></div>`;
+  if(!X) return `<div class="card live">${tete}<p class="muted">Chargement…</p></div>`;
+  if(X.err) return `<div class="card live">${tete}<p class="muted">${X.err==='sql'?'Colle supabase/outils/6_erreurs_appli.sql dans Supabase (SQL Editor → Run) pour voir les erreurs enregistrées par l’appli sur les téléphones.':'Impossible de joindre Supabase.'}</p></div>`;
+  const G = X.groupes||[], pill = (fond,coul,t)=>`<span style="display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;margin-right:5px;background:${fond};color:${coul}">${t}</span>`;
+  const box = (n,l)=>`<div style="flex:1;background:var(--bg,#F6F5FB);border-radius:12px;padding:8px;text-align:center"><b class="num" style="display:block;font-size:22px">${fmt(n||0)}</b><span class="muted" style="font-size:12.5px">${l}</span></div>`;
+  const C = ERR_TROUVE;
+  return `<div class="card live">${tete}
+    <p class="muted" style="margin:6px 0 10px">Erreurs enregistrées par l’appli sur les téléphones ces ${ERR_J} jours (5 au plus par téléphone et par jour).</p>
+    <div style="display:flex;gap:8px;margin-bottom:10px">${box(X.erreurs,'erreurs')}${box(X.appareils,'téléphones')}${box(X.secours,'écrans de secours')}</div>
+    ${G.length?G.map(g=>`<div style="border-top:1px solid var(--line);padding:9px 0"><div style="font-weight:700;font-size:14px;overflow-wrap:anywhere">${esc(g.ou)} — ${esc(g.msg)}</div>
+      <div class="muted" style="font-size:12.5px;margin-top:3px">${g.secours?pill('#fde8e8','#b42318','écran de secours'):pill('#fdf1de','#9a5b0c','sans écran de secours')}${fmt(g.appareils)} téléphone${g.appareils>1?'s':''} · ${fmt(g.n)} fois${g.version?' · version '+esc(g.version):''}${g.tel?' · '+esc(g.tel):''} · ${errDepuis(g.dernier)}</div>
+      ${g.pile?`<details style="margin-top:4px"><summary class="muted" style="cursor:pointer;font-size:12px">Détail technique</summary><div style="font-family:monospace;font-size:11.5px;overflow-wrap:anywhere;margin-top:4px">${esc(g.pile)}</div></details>`:''}</div>`).join(''):'<p class="muted">Aucune erreur enregistrée sur cette période.</p>'}
+    <form id="errcode" style="display:flex;gap:8px;margin-top:10px"><input name="c" value="${esc(ERR_CODE)}" placeholder="🔎 Code donné par l’élève (ex. E-4K7Q)" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit"><button class="chip" type="submit">Chercher</button></form>
+    ${C===false?'<p class="muted" style="margin-top:6px">Code introuvable : l’erreur n’a peut-être pas encore été envoyée (téléphone hors connexion), ou la limite de 5 par jour était atteinte.</p>':''}
+    ${C?`<div style="margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;font-size:13.5px"><b>${esc(C.code)}</b> · ${esc(C.ou)} — ${esc(C.msg)}<div class="muted" style="margin-top:3px">${new Date(C.created_at).toLocaleString('fr-FR')}${C.nom?' · '+esc(C.nom):''}${C.fil?' · '+esc(C.fil):''}${C.niv?' '+esc(C.niv):''}${C.version?' · version '+esc(C.version):''}${C.tel?' · '+esc(C.tel):''}${C.secours==='1'?' · écran de secours':''}</div>${C.pile?`<div style="font-family:monospace;font-size:11.5px;overflow-wrap:anywhere;margin-top:4px">${esc(C.pile)}</div>`:''}</div>`:''}
   </div>`;
 }
 /* ---------- Appli installée sur les téléphones (supabase/installations/1_installations.sql) ---------- */
