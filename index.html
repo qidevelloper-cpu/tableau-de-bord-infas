@@ -422,6 +422,14 @@ a.btn{text-decoration:none}
 .coderow small.ok{color:var(--green);font-weight:600}.coderow small.bad{color:var(--red);font-weight:600}
 .coderow.used,.coderow.off{opacity:.8}
 .btn.wa{background:#25D366;color:#fff;border-color:#25D366}
+.cdurees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cdurees button{border:2px solid var(--line);background:var(--card,#fff);color:inherit;border-radius:16px;padding:12px 6px;text-align:center;font:inherit;cursor:pointer}.cdurees b{display:block;font-size:19px;line-height:1.15}.cdurees span{display:block;font-size:14px;margin-top:3px;font-weight:700}.cdurees small{display:block;font-size:12px;margin-top:5px;opacity:.75}.cdurees .on{border-color:#6C3BF5;background:rgba(108,59,245,.09)}
+.cduree{display:inline-block;align-self:flex-start;justify-self:start;width:max-content;border-radius:99px;padding:3px 10px;margin:4px 0;font-size:12.5px;font-weight:800;color:#fff;background:#0E7490}.cduree.m3{background:#6C3BF5}.cduree.m6{background:#B45309}
+.demg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 14px}.demt{border:2px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center}
+.demt b{display:block;font-size:26px;line-height:1.1}.demt span{display:block;font-size:14px;font-weight:700;margin-top:4px}.demt .c1{color:#0E7490}.demt .c2{color:#0F7B45}.demt .c3{color:#B45309}
+.demr{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.demr>span:last-child{text-align:right}.demr small{display:block;font-size:14px;color:var(--muted);margin-top:3px}.demr .cduree{margin:0}
+#demj{min-height:44px;width:auto}
+:root[data-theme="dark"] .demt .c1{color:#5CC8DD}:root[data-theme="dark"] .demt .c2{color:#5BD394}:root[data-theme="dark"] .demt .c3{color:#F2B26B}
+#codes .codeform>div:last-child{flex:1 1 100%}#cgo{width:100%;justify-content:center;text-align:center}
 </style>
 </head>
 <body>
@@ -636,7 +644,7 @@ const MAP = [
 const VIRTUAL = [
   {t:'access_rules', id:'cle', rows:db=>Object.entries(db.access.regles).map(([cle,v])=>({cle, acces:v.acces, quota_gratuit:v.quotaGratuit==null?null:v.quotaGratuit}))},
   {t:'app_settings', id:'cle', noDelete:true, rows:db=>[
-    {cle:'public.access', valeur:Object.assign({defaut:db.access.defaut, version:db.access.version, misAJour:db.access.misAJour, questions:db.access.questions||{}, plusapp:db.access.plusapp||{}}, db.access.promo?{promo:db.access.promo}:{}, db.access.fincorr&&Object.keys(db.access.fincorr).length?{fincorr:db.access.fincorr}:{}, db.access.nosig&&Object.keys(db.access.nosig).length?{nosig:db.access.nosig}:{}, db.access.offres&&typeof db.access.offres==='object'?{offres:db.access.offres}:{}, db.access.contact&&typeof db.access.contact==='object'?{contact:db.access.contact}:{}, db.access.countdownAux&&db.access.countdownAux.d?{countdownAux:db.access.countdownAux}:{}, db.access.countdown&&db.access.countdown.d?{countdown:db.access.countdown}:{}, db.access.motiv&&Object.keys(db.access.motiv).length?{motiv:db.access.motiv}:{}, Array.isArray(db.access.deuxFilieres)&&db.access.deuxFilieres.length?{deuxFilieres:db.access.deuxFilieres}:{})},
+    {cle:'public.access', valeur:Object.assign({defaut:db.access.defaut, version:db.access.version, misAJour:db.access.misAJour, questions:db.access.questions||{}, plusapp:db.access.plusapp||{}}, db.access.promo?{promo:db.access.promo}:{}, db.access.fincorr&&Object.keys(db.access.fincorr).length?{fincorr:db.access.fincorr}:{}, db.access.nosig&&Object.keys(db.access.nosig).length?{nosig:db.access.nosig}:{}, db.access.offres&&typeof db.access.offres==='object'?{offres:Object.assign({}, db.access.offres, {vente:(db.plans||[]).filter(p=>p.actif).map(p=>p.id)})}:{}, db.access.contact&&typeof db.access.contact==='object'?{contact:db.access.contact}:{}, db.access.countdownAux&&db.access.countdownAux.d?{countdownAux:db.access.countdownAux}:{}, db.access.countdown&&db.access.countdown.d?{countdown:db.access.countdown}:{}, db.access.motiv&&Object.keys(db.access.motiv).length?{motiv:db.access.motiv}:{}, Array.isArray(db.access.deuxFilieres)&&db.access.deuxFilieres.length?{deuxFilieres:db.access.deuxFilieres}:{})},
     {cle:'goals', valeur:db.goals},
     {cle:'demo_stats', valeur:db.stats},
     {cle:'meta', valeur:{demo:!!db.meta.demo}},
@@ -2023,20 +2031,22 @@ let CODES = null, CODES_ERR = '', CODES_NEUFS = [];
 async function chargerCodes(){ if(MODE!=='supabase'||!SB){ CODES=null; return; } try{ const {data,error}=await SB.rpc('lister_codes',{p_limite:500}); if(error) throw error; CODES=data||[]; CODES_ERR=''; }catch(e){ CODES=[]; CODES_ERR=/function|PGRST|404/.test(String(e&&e.message||e))?'Lancez d’abord supabase/codes/1_codes.sql dans Supabase.':frErr(e); } }
 function waCode(code, planNomTxt, tel){ let n=String(tel||'').replace(/[^0-9]/g,''); if(/^0\d{9}$/.test(n)) n='225'+n; const t=`Bonjour ! Voici ton code d’activation Révision INFAS (${planNomTxt}) : ${code}\nDans l’appli : touche « Passer Premium » (ou Mon compte → 🎟️ J’ai un code d’activation), écris ton nom puis le code. Pas besoin de compte Google. Bonne révision !`; return 'https://wa.me/'+(n||'')+'?text='+encodeURIComponent(t); }
 function codesCard(){
-  const f = UI.codesF||'libres', L=(CODES||[]).filter(c=>f==='tous'||(f==='libres'&&!c.utilise_at&&!c.annule)||(f==='utilises'&&c.utilise_at)||(f==='annules'&&c.annule&&!c.utilise_at));
+  const cmois = UI.codesMois||1, fd = UI.codesD||0, f = UI.codesF||'libres', L=(CODES||[]).filter(c=>!fd||moisDe(c.plan)===fd).filter(c=>f==='tous'||(f==='libres'&&!c.utilise_at&&!c.annule)||(f==='utilises'&&c.utilise_at)||(f==='annules'&&c.annule&&!c.utilise_at));
   const n = k=>(CODES||[]).filter(c=>k==='libres'?!c.utilise_at&&!c.annule:k==='utilises'?!!c.utilise_at:c.annule&&!c.utilise_at).length;
-  const ligne = c=>`<div class="coderow ${c.utilise_at?'used':c.annule?'off':''}"><div class="cc"><b class="code">${esc(c.code)}</b><small>${esc(c.plan_nom||planNom(c.plan))}${c.note?' · '+esc(c.note):''} · créé le ${dfr(c.cree_at,{day:'numeric',month:'short'})}</small>
+  const ligne = c=>`<div class="coderow ${c.utilise_at?'used':c.annule?'off':''}"><div class="cc"><b class="code">${esc(c.code)}</b>${moisDe(c.plan)?`<span class="cduree m${moisDe(c.plan)}">${moisDe(c.plan)} mois</span>`:`<small>${esc(c.plan_nom||planNom(c.plan))}</small>`}<small>${c.note?esc(c.note)+' · ':''}créé le ${dfr(c.cree_at,{day:'numeric',month:'short'})}</small>
       ${c.utilise_at?`<small class="ok">✅ Utilisé par ${esc(c.eleve||'un élève')} le ${dfr(c.utilise_at,{day:'numeric',month:'short'})} à ${hfr(c.utilise_at)}</small>`:c.annule?'<small class="bad">Annulé</small>':''}${c.reactive_at?`<small>↺ réactivé le ${dfr(c.reactive_at,{day:'numeric',month:'short'})}</small>`:''}</div>
       ${c.utilise_at?`<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-creact="${esc(c.code)}" data-celeve="${esc(c.eleve||'')}" title="L’élève a changé de téléphone : le code redevient utilisable une fois">↺ Réactiver</button></div>`:''}${!c.utilise_at&&!c.annule?`<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-ccopy="${esc(c.code)}">Copier</button><button class="btn sm wa" data-cwa="${esc(c.code)}" data-cplan="${esc(c.plan_nom||planNom(c.plan))}">💬 WhatsApp</button><button class="btn sm" data-cann="${esc(c.code)}">Annuler</button></div>`:''}</div>`;
-  return `<div class="card" style="margin-top:18px" id="codes"><div class="cardhead"><div class="grow"><h3>🎟️ Codes d’activation</h3><p class="sub">Un code = un pass Premium, utilisable une seule fois. Envoyez-le par WhatsApp à l’élève qui a payé (Mobile Money, espèces, revendeur, cadeau) : il le tape dans l’appli et son Premium s’active aussitôt.</p></div></div>
+  return `<div class="card" style="margin-top:18px" id="codes"><div class="cardhead"><div class="grow"><h3>🎟️ Codes d’activation</h3><p class="sub">Un code = 1, 3 ou 6 mois de Premium, utilisable une seule fois. Envoyez-le par WhatsApp à l’élève qui a payé (Mobile Money, espèces, revendeur, cadeau) : il le tape dans l’appli et son Premium s’active aussitôt.</p></div></div>
     ${MODE!=='supabase'?`<div class="msg warn">Connectez le tableau de bord à Supabase pour créer des codes.</div>`:CODES_ERR?`<div class="msg bad">${esc(CODES_ERR)}</div>`:`
-    <div class="codeform"><div><label class="lbl" for="cplan">Pass</label><select class="field" id="cplan">${DB.plans.filter(p=>p.actif).map(p=>`<option value="${esc(p.id)}">${esc(p.nom)} · ${p.jours} jours</option>`).join('')}</select></div>
+    <div class="codeform"><div style="flex:1 1 100%"><span class="lbl">Durée du code</span><div class="cdurees" role="radiogroup" aria-label="Durée du code">${PASS_STD.map(x=>{ const p=passDe(x.mois), dispo=(CODES||[]).filter(c=>!c.utilise_at&&!c.annule&&moisDe(c.plan)===x.mois).length;
+        return `<button role="radio" aria-checked="${cmois===x.mois}" class="${cmois===x.mois?'on':''}" data-cmois="${x.mois}"><b>${x.mois} mois</b><span>${p&&p.actif?fcfa(p.prix):'🎁 offert'}</span><small>${dispo} disponible${dispo>1?'s':''}</small></button>`; }).join('')}</div></div>
       <div><label class="lbl" for="cnb">Nombre de codes</label><input class="field" id="cnb" type="number" min="1" max="200" value="1" style="max-width:110px"></div>
       <div style="flex:1 1 220px"><label class="lbl" for="cnote">Note (facultatif)</label><input class="field" id="cnote" maxlength="120" placeholder="Ex. Awa K. · payé en espèces"></div>
-      <div style="align-self:flex-end"><button class="btn pri" id="cgo">Créer</button></div></div>
+      <div style="align-self:flex-end"><button class="btn pri" id="cgo">Créer 1 code de ${cmois} mois</button></div></div>
     ${CODES_NEUFS.length?`<div class="codesneufs"><b>Codes créés :</b> ${CODES_NEUFS.length} <button class="btn sm" id="ccopyall">Tout copier</button><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${CODES_NEUFS.map(c=>`<span class="code big">${esc(c)}</span>`).join('')}</div>
       <label class="lbl" for="ctel" style="margin-top:10px">Numéro WhatsApp de l’élève (facultatif, pour envoyer directement)</label><input class="field" id="ctel" inputmode="tel" placeholder="Ex. 07 01 02 03 04" style="max-width:260px"></div>`:''}
     <div class="chips" style="margin:14px 0 10px">${[['libres','Disponibles'],['utilises','Utilisés'],['annules','Annulés'],['tous','Tous']].map(([v,l])=>`<button class="chip ${f===v?'on':''}" data-cf="${v}">${l}${v!=='tous'?' · '+n(v):''}</button>`).join('')}<button class="btn sm" id="creload" style="margin-left:auto">Actualiser</button></div>
+    <div class="chips" style="margin:0 0 12px">${[[0,'Toutes'],[1,'1 mois'],[3,'3 mois'],[6,'6 mois']].map(([v,l])=>`<button class="chip ${fd===v?'on':''}" data-cd="${v}">${l}</button>`).join('')}</div>
     <div class="codelist">${CODES===null?'<p class="sub">Chargement…</p>':L.map(ligne).join('')||'<p class="sub">Aucun code dans cette liste.</p>'}</div>`}
   </div>`;
 }
@@ -2045,9 +2055,16 @@ function bindCodes(){
   if(CODES===null){ chargerCodes().then(()=>{ if(page==='paiements') render(); }); return; }
   const cp = t=>{ try{ navigator.clipboard.writeText(t); toast('Copié.'); }catch(e){ toast(t); } };
   document.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{ UI.codesF=b.dataset.cf; render(); });
+  document.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{ UI.codesD=+b.dataset.cd; render(); });
+  /* choix de la durée : sans redessiner la page, pour garder le nombre et la note déjà écrits */
+  const nomme = ()=>{ if(!$('#cgo')) return; const n=Math.max(1,Math.min(200,+$('#cnb').value||1)); $('#cgo').textContent=`Créer ${n} code${n>1?'s':''} de ${UI.codesMois||1} mois`; };
+  document.querySelectorAll('[data-cmois]').forEach(b=>b.onclick=()=>{ UI.codesMois=+b.dataset.cmois; document.querySelectorAll('[data-cmois]').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-checked',x===b); }); nomme(); });
+  if($('#cnb')) $('#cnb').oninput=nomme;
   if($('#creload')) $('#creload').onclick=async()=>{ await chargerCodes(); render(); toast('Codes à jour.'); };
-  if($('#cgo')) $('#cgo').onclick=async()=>{ const nb=Math.max(1,Math.min(200,+$('#cnb').value||1)), pl=$('#cplan').value, note=$('#cnote').value.trim(); $('#cgo').disabled=true;
-    try{ const {data,error}=await SB.rpc('creer_codes',{p_plan:pl,p_nombre:nb,p_note:note}); if(error) throw error; if(!data||!data.ok) throw new Error('Création refusée ('+(data&&data.raison||'?')+').');
+  if($('#cgo')) $('#cgo').onclick=async()=>{ const nb=Math.max(1,Math.min(200,+$('#cnb').value||1)), mois=UI.codesMois||1, note=$('#cnote').value.trim(); $('#cgo').disabled=true;
+    try{ let p=passDe(mois); if(!p){ p=passCreer(Object.assign({},PASS_STD.find(x=>x.mois===mois),{vente:false})); await syncAll(); }   /* pass créé une fois dans Supabase, pas mis en vente */
+      const pl=p.id;
+      const {data,error}=await SB.rpc('creer_codes',{p_plan:pl,p_nombre:nb,p_note:note}); if(error) throw error; if(!data||!data.ok) throw new Error('Création refusée ('+(data&&data.raison||'?')+').');
       CODES_NEUFS=data.codes||[]; audit(`${CODES_NEUFS.length} code${CODES_NEUFS.length>1?'s':''} d’activation créé${CODES_NEUFS.length>1?'s':''}`, data.plan+(note?' · '+note:'')); await chargerCodes(); render(); toast(`${CODES_NEUFS.length} code${CODES_NEUFS.length>1?'s':''} créé${CODES_NEUFS.length>1?'s':''}.`);
     }catch(e){ toast(frErr(e)); $('#cgo').disabled=false; } };
   if($('#ccopyall')) $('#ccopyall').onclick=()=>cp(CODES_NEUFS.join('\n'));
@@ -3628,7 +3645,7 @@ function nosigSet(qid, on){ const N = DB.access.nosig = DB.access.nosig || {}; i
   audit(on ? '« Signaler une erreur » désactivé' : '« Signaler une erreur » réactivé', qid); persist(); toast(on ? '🚫 Les élèves ne pourront plus signaler cette question.' : '⚑ « Signaler une erreur » réactivé pour cette question.'); }
 /* ======================= OFFRES (écran unique : mode, verrous, formules, leviers, statistiques) =======================
    Rangé dans public.access → offres, lu par l'appli et par les fonctions Supabase (supabase/offres/1_offres.sql). */
-const OF_DEF = () => ({ mode:'', f:{suivi:'premium', erreurs:'premium', examens:'premium', examens_gratuits:1, calc:'sujet', explications:'quota', expl_jour:2},
+const OF_DEF = () => ({ mode:'', gratuites:0, f:{suivi:'premium', erreurs:'premium', examens:'premium', examens_gratuits:1, calc:'sujet', explications:'quota', expl_jour:2, flash:'gratuit'},
   formules:{}, essai:{actif:true, jours:3}, debloquer:{texte:''}, rappel:{actif:true, jours:3}, parent:{actif:true},
   concours:{actif:false, date:'', seuil:60, texte:'avant le concours'}, promo:{actif:false, pct:20, du:'', au:'', formules:[], titre:''} });
 function ofCfg(){ const d = OF_DEF(), o = DB.access.offres || {}; const r = Object.assign(d, JSON.parse(JSON.stringify(o)));
@@ -3636,15 +3653,25 @@ function ofCfg(){ const d = OF_DEF(), o = DB.access.offres || {}; const r = Obje
   r.formules = (o.formules&&typeof o.formules==='object') ? JSON.parse(JSON.stringify(o.formules)) : {}; return r; }
 const OF_MODES = {
   lancement:{nom:'🚀 Lancement', d:'Tout est gratuit pour tous : idéal pour attirer les premiers élèves. Aucun verrou, aucun écran de paiement.'},
-  standard:{nom:'⭐ Standard', d:'Gratuit : sujets gratuits, 2 explications par jour, 1 examen blanc, calculatrice dans les sujets gratuits. Premium : tout le reste. Essai 3 jours, rappel avant la fin, « Faire payer un parent ».'},
+  standard:{nom:'⭐ Standard', d:'Gratuit : les 5 premières questions de chaque sujet (J compris) avec leur correction, les cours, les résumés, Mes notes. Premium : toutes les autres questions, flashcards, examens blancs, « Refaire mes erreurs ». Calculatrice et table de Lund ouvertes pendant les 5 questions. 1 mois 500 F, 3 mois 1 000 F.'},
   concours:{nom:'🎯 Période concours', d:'Comme Standard, avec le compte à rebours « J-30 » sur l’accueil de tous les élèves.'},
   perso:{nom:'🛠️ Personnalisé', d:'Tes propres réglages ci-dessous. Toute modification d’un réglage passe l’écran dans ce mode.'} };
+/* ---------- pass du plan standard : 1 mois et 3 mois en vente, 6 mois offert seulement par code ---------- */
+const PASS_STD = [{mois:1, jours:30, de:27, a:32, prix:500, vente:true}, {mois:3, jours:90, de:84, a:95, prix:1000, vente:true}, {mois:6, jours:180, de:170, a:190, prix:2000, vente:false}];
+const passDe = mois => { const x = PASS_STD.find(p=>p.mois===mois), L = (DB.plans||[]).filter(p=>p.jours>=x.de && p.jours<=x.a); return L.find(p=>!!p.actif===x.vente) || L[0] || null; };
+const moisDe = id => { const p = (DB.plans||[]).find(x=>x.id===id), x = p && PASS_STD.find(y=>p.jours>=y.de && p.jours<=y.a); return x ? x.mois : 0; };
+function passCreer(x){ let id = 'pass-'+x.mois+'-mois'; while(DB.plans.some(p=>p.id===id)) id += '-b'; const p = {id, nom:'Pass '+x.mois+' mois', jours:x.jours, prix:x.prix, actif:x.vente}; DB.plans.push(p); return p; }
+function ofPassStandard(c){ const garde = PASS_STD.map(x=>{ const p = passDe(x.mois) || passCreer(x); p.nom = 'Pass '+x.mois+' mois'; p.jours = x.jours; p.actif = x.vente; if(x.vente) p.prix = x.prix; return p; });
+  DB.plans.forEach(p=>{ if(!garde.includes(p)) p.actif = false; }); DB.plans.sort((a,b)=>a.jours-b.jours);
+  c.formules[garde[0].id] = {ordre:1}; c.formules[garde[1].id] = {ordre:2, etiquette:'Meilleur prix'}; }
 const OF_UNDO = [];
 function ofSave(nv, action, cible){ OF_UNDO.push(JSON.stringify(DB.access.offres || null)); if(OF_UNDO.length > 30) OF_UNDO.shift();
   DB.access.offres = nv; DB.access.version++; DB.access.misAJour = new Date().toISOString(); audit(action, cible || 'Offres'); persist(); }
 function ofPreset(mode){ const c = ofCfg(), d = OF_DEF(); c.mode = mode;
-  if(mode==='lancement'){ c.f = {suivi:'gratuit', erreurs:'gratuit', examens:'gratuit', examens_gratuits:1, calc:'gratuit', explications:'gratuit', expl_jour:c.f.expl_jour||2}; c.essai.actif=false; c.rappel.actif=false; c.parent.actif=false; }
-  if(mode==='standard' || mode==='concours'){ c.f = d.f; c.essai = {actif:true, jours:3}; c.rappel = {actif:true, jours:3}; c.parent = {actif:true}; c.concours.actif = mode==='concours'; }
+  if(mode==='lancement'){ c.f = {suivi:'gratuit', erreurs:'gratuit', examens:'gratuit', examens_gratuits:1, calc:'gratuit', explications:'gratuit', expl_jour:c.f.expl_jour||2}; c.f.flash='gratuit'; c.gratuites=0; c.essai.actif=false; c.rappel.actif=false; c.parent.actif=false; }
+  /* plan standard approuvé par Daniel le 22/12/2026 */
+  if(mode==='standard' || mode==='concours'){ c.gratuites = c.gratuites||5; c.f = Object.assign(d.f, {suivi:'gratuit', examens_gratuits:0, calc:'essai', explications:'gratuit', flash:'premium'});
+    c.essai = {actif:false, jours:3}; c.rappel = {actif:true, jours:3}; c.parent = {actif:false}; c.concours.actif = mode==='concours'; ofPassStandard(c); }
   return c; }
 function ofPerso(mut, action, cible){ const c = ofCfg(); mut(c); if(c.mode && c.mode!=='perso' && !ofPerso.garder) c.mode = 'perso'; if(!c.mode) c.mode = 'perso'; ofSave(c, action, cible); render(); }
 const OF_SEL = (k, v, opts) => `<select class="field" data-of="${k}" style="max-width:240px">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===a?'selected':''}>${b}</option>`).join('')}</select>`;
@@ -3669,12 +3696,14 @@ VIEWS.offres = () => { const c = ofCfg(), f = c.f, m = c.mode, plans = DB.plans 
     ${m ? `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sm" id="ofoff">Désactiver les offres (revenir à avant)</button></div>` : ''}</div>
 
   <div class="grid accgrid" style="margin-top:18px">
-  <div class="card"><div class="cardhead"><div class="grow"><h3>Fonctionnalités</h3><p class="sub">Pour les élèves sans Premium. Les sujets eux-mêmes se règlent dans « Cours gratuits / Premium ».</p></div></div>
+  <div class="card"><div class="cardhead"><div class="grow"><h3>Fonctionnalités</h3><p class="sub">Pour les élèves sans Premium. Avec des questions gratuites par sujet, tous les sujets suivent cette règle, J compris ; pour offrir un sujet entier, règle ce sujet sur « Gratuit » dans « Cours gratuits / Premium ».</p></div></div>
     <div class="kv" style="align-items:center">
+      <span>🎁 Questions gratuites par sujet<br><small class="muted">0 = règles de « Cours gratuits / Premium »</small></span><b><input class="field" type="number" min="0" max="100" style="width:80px" data-ofn="gratuites" value="${+c.gratuites||0}"></b>
+      <span>🃏 Flashcards</span><b>${OF_SEL('f.flash', f.flash||'gratuit', OF_GP)}</b>
       <span>📊 Suivi et « Mes notes »</span><b>${OF_SEL('f.suivi', f.suivi, OF_GP)}</b>
       <span>📌 « Refaire mes erreurs »</span><b>${OF_SEL('f.erreurs', f.erreurs, OF_GP)}</b>
       <span>⏱️ Examens blancs</span><b>${OF_SEL('f.examens', f.examens, OF_GP)}${f.examens==='premium'?` <span class="row" style="gap:6px;margin-top:6px">gratuits : <input class="field" type="number" min="0" max="20" style="width:70px" data-ofn="f.examens_gratuits" value="${+f.examens_gratuits||0}"></span>`:''}</b>
-      <span>🧮 Calculatrice</span><b>${OF_SEL('f.calc', f.calc, [['sujet','Gratuite dans un sujet gratuit, Premium dans un sujet Premium'],['gratuit','Gratuite partout'],['premium','Premium partout']])}</b>
+      <span>🧮 Calculatrice et table de Lund</span><b>${OF_SEL('f.calc', f.calc, [['essai','Ouverte pendant les questions gratuites, puis bloquée'],['sujet','Gratuite dans un sujet gratuit, Premium dans un sujet Premium'],['gratuit','Gratuite partout'],['premium','Premium partout']])}</b>
       <span>💡 Explications</span><b>${OF_SEL('f.explications', f.explications, [['quota','Quelques-unes gratuites par jour'],['gratuit','Gratuites'],['premium','Premium'],['regles','Selon « Cours gratuits / Premium »']])}${f.explications==='quota'?` <span class="row" style="gap:6px;margin-top:6px">par jour : <input class="field" type="number" min="0" max="50" style="width:70px" data-ofn="f.expl_jour" value="${+f.expl_jour||0}"></span>`:''}</b>
     </div>
     <label class="lbl" for="ofdeb">Texte de l’écran « Débloquer » (facultatif)</label><textarea class="field" id="ofdeb" rows="2" placeholder="Premium ouvre tous les sujets, les explications complètes, la calculatrice…">${esc(c.debloquer.texte||'')}</textarea></div>
@@ -3708,6 +3737,7 @@ VIEWS.offres = () => { const c = ofCfg(), f = c.f, m = c.mode, plans = DB.plans 
     <div class="row wrap" style="gap:12px;margin-top:8px"><span class="muted">Formules concernées :</span>${plans.map(p=>`<label class="row" style="gap:4px"><input type="checkbox" data-ofpf="${esc(p.id)}" ${!c.promo.formules.length||c.promo.formules.includes(p.id)?'checked':''}> ${esc(p.nom)}</label>`).join('')}</div>
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn pri" id="ofprok">Enregistrer la promotion</button></div></div>
 
+  ${demCarte()}
   <div class="card" style="margin-top:18px"><div class="cardhead"><div class="grow"><h3>📈 Statistiques des offres</h3><p class="sub">Où les élèves touchent « Débloquer », essais transformés en paiements, revenus par formule</p></div>
     ${OF_SEL('ofsj', String(OFS_J), [['7','7 jours'],['30','30 jours'],['90','90 jours']]).replace('data-of="ofsj"','id="ofsj"')}</div><div id="ofstats" class="muted">${MODE==='supabase'?'Chargement…':'Disponible quand le tableau de bord est branché à Supabase.'}</div></div>`;
 };
@@ -3717,6 +3747,44 @@ function ofStatsHTML(s){ if(!s) return ''; if(s.err) return s.err==='sql' ? 'Lan
   return `<div class="kv"><span>Clics « Débloquer »</span><b>${fmt(tot)}</b><span>Essais gratuits commencés</span><b>${fmt(s.essais||0)}</b><span>Essais transformés en paiement</span><b>${fmt(s.essais_payes||0)}${s.essais?' ('+tx+' %)':''}</b><span>Messages « Faire payer un parent »</span><b>${fmt(s.parents||0)}</b><span>Revenus validés</span><b>${fcfa(rt)}</b><span>Paiements à vérifier</span><b>${fmt(s.paiements_attente||0)}</b></div>
   <div class="grid accgrid" style="margin-top:10px"><div><b>Où les élèves touchent « Débloquer »</b>${C.length?C.map(([k,n])=>`<div class="row" style="gap:8px;padding:5px 0;border-top:1px solid var(--line)"><span style="flex:1">${esc(OF_ENDROITS[k]||k)}</span><b>${fmt(n)}</b><span class="muted" style="width:48px;text-align:right">${tot?Math.round(n/tot*100):0} %</span></div>`).join(''):'<p class="muted">Aucun clic pour le moment.</p>'}</div>
   <div><b>Revenus par formule</b>${R.length?R.map(x=>`<div class="row" style="gap:8px;padding:5px 0;border-top:1px solid var(--line)"><span style="flex:1">${esc(planNom(x.plan))}</span><span class="muted">${fmt(x.n)} paiement(s)</span><b>${fcfa(x.total)}</b></div>`).join(''):'<p class="muted">Aucun paiement validé sur la période.</p>'}</div></div>`; }
+/* ---------- carte « Demandes et codes » (photo approuvée par Daniel le 23/12/2026) : lit codes_stats (supabase/codes/4_stats_codes.sql) ---------- */
+const DEM_PEU = 3;   /* alerte quand il reste moins de 3 codes prêts pour un pass en vente */
+let DEM = null, DEM_J = 30;
+function demCarte(){
+  const jours = OF_SEL('demj', String(DEM_J), [['7','7 jours'],['30','30 jours'],['90','90 jours']]).replace('data-of="demj"','id="demj" aria-label="Période"');
+  const attente = MODE==='supabase' ? 'Chargement…' : 'Disponible quand le tableau de bord est branché à Supabase.';
+  return `<div class="card" style="margin-top:18px" id="demandes"><div class="cardhead"><div class="grow"><h3>🎟️ Demandes et codes</h3>
+    <p class="sub">Étudiants qui ont touché « Demander mon code », et codes activés</p></div>${jours}</div><div id="demz">${demHTML(DEM)||`<p class="muted">${attente}</p>`}</div></div>`;
+}
+/* regroupe les nombres par durée (1, 3, 6 mois) : un ancien pass d'une autre durée va dans « autres » (0) */
+function demParMois(parPass){ const o = {0:0}; PASS_STD.forEach(x=>{ o[x.mois] = 0; }); Object.entries(parPass||{}).forEach(([id,n])=>{ o[moisDe(id)] += +n||0; }); return o; }
+function demHTML(d){
+  if(!d) return '';
+  if(d.err) return `<p class="muted">${d.err==='sql' ? 'Lance d’abord le fichier SQL <b>supabase/codes/4_stats_codes.sql</b> dans Supabase.' : 'Chiffres indisponibles : vérifie ta connexion.'}</p><button class="btn" id="demre">Réessayer</button>`;
+  const D = demParMois(d.demandes_pass), A = demParMois(d.actives_pass), L = demParMois(d.libres);
+  const attente = PASS_STD.filter(x=>x.vente).reduce((n,x)=>n+Math.max(0, D[x.mois]-A[x.mois]), 0);
+  const tuile = (v,t,c)=>`<div class="demt"><b class="${c}">${fmt(v)}</b><span>${t}</span></div>`;
+  const prets = x=>{ const n = L[x.mois], peu = x.vente && n<DEM_PEU; return `${peu?'⚠️ ':''}${x.vente?'':'offerts · '}${n ? fmt(n)+' code'+(n>1?'s':'')+' prêt'+(n>1?'s':'') : 'aucun code prêt'}`; };
+  const ligne = x=>`<div class="demr"><span class="cduree m${x.mois}">${x.mois} mois</span><span><b>${fmt(D[x.mois])}</b> demandé${D[x.mois]>1?'s':''} · <b>${fmt(A[x.mois])}</b> activé${A[x.mois]>1?'s':''}<small>${prets(x)}</small></span></div>`;
+  const autres = (d.partages||0) + A[0];
+  return `<div class="demg">${tuile(d.demandes||0,'demandes','c1')}${tuile(d.actives||0,'activés','c2')}${tuile(attente,'en attente','c3')}</div>
+    ${PASS_STD.map(ligne).join('')}${autres?`<div class="demr"><span>Autres codes (partagés, anciens pass)</span><span><b>${fmt(autres)}</b> activé${autres>1?'s':''}</span></div>`:''}
+    ${d.demandes||d.actives ? '' : '<p class="sub">Aucune demande sur cette période. Les demandes se comptent quand le paiement est visible par les élèves.</p>'}
+    <p class="sub">Un étudiant qui touche plusieurs fois le bouton compte une seule fois. Les codes offerts ne comptent pas dans « en attente ».</p>`;
+}
+function demDessiner(){ const z = $('#demz'); if(!z || !DEM) return; z.innerHTML = demHTML(DEM); const b = $('#demre'); if(b) b.onclick = demCharger; }
+const DEM_DELAI = 15000;   /* réseau figé : on affiche « Réessayer » au lieu d'attendre sans fin */
+async function demCharger(){
+  if(!$('#demz') || MODE!=='supabase') return;
+  const j = DEM_J; let d;
+  try{
+    const trop = new Promise((_,ko)=>setTimeout(()=>ko(new Error('délai')), DEM_DELAI));
+    const {data,error} = await Promise.race([SB.rpc('codes_stats', {p_jours:j}), trop]);
+    d = error ? {err: /codes_stats|function|PGRST/i.test(String(error.message||'')) ? 'sql' : 'reseau'} : (data||{});
+  }catch(e){ console.warn('Demandes et codes', e); d = {err:'reseau'}; }
+  if(j!==DEM_J) return;   /* période changée pendant l'attente : la dernière demande gagne */
+  DEM = d; demDessiner();
+}
 async function ofStatsCharger(){ const el = $('#ofstats'); if(!el || MODE!=='supabase') return;
   try{ const {data,error} = await SB.rpc('offres_stats', {p_jours:OFS_J}); OFS = error ? {err: /offres_stats|function|PGRST/i.test(String(error.message||'')) ? 'sql' : 'reseau'} : (data||{}); }catch(e){ OFS = {err:'reseau'}; }
   const e2 = $('#ofstats'); if(e2){ e2.classList.remove('muted'); e2.innerHTML = ofStatsHTML(OFS); } }
@@ -3730,7 +3798,7 @@ AFTER.offres = () => {
   document.querySelectorAll('[data-ofmode]').forEach(b=>b.onclick=()=>{ const k = b.dataset.ofmode, x = OF_MODES[k], c0 = ofCfg();
     if(k==='perso'){ ofPerso.garder = true; ofPerso(c=>{ c.mode = 'perso'; }, 'Offres : mode Personnalisé'); ofPerso.garder = false; toast('Mode Personnalisé : règle chaque élément ci-dessous.'); return; }
     const warn = k==='concours' && !c0.concours.date ? '<br><br><b>Pense à choisir la date du concours</b> dans « Leviers » : sans date, le compte à rebours ne s’affiche pas.' : '';
-    confirmModal('Appliquer le mode « '+x.nom+' » ?', x.d + '<br><br>Les élèves le verront à leur prochaine ouverture de l’appli. Les formules, la promotion et la date du concours sont gardées.' + warn, 'Appliquer', ()=>{ ofSave(ofPreset(k), 'Offres : mode '+x.nom.replace(/^\S+\s/,'')); toast('Mode « '+x.nom+' » appliqué.'); render(); }); });
+    confirmModal('Appliquer le mode « '+x.nom+' » ?', x.d + '<br><br>Les élèves le verront à leur prochaine ouverture de l’appli. '+(k==='standard'||k==='concours'?'En vente : Pass 1 mois (500 F) et Pass 3 mois (1 000 F). Les autres pass ne sont plus proposés ; les élèves qui en ont un le gardent jusqu’à la fin.':'Les formules, la promotion et la date du concours sont gardées.') + warn, 'Appliquer', ()=>{ ofSave(ofPreset(k), 'Offres : mode '+x.nom.replace(/^\S+\s/,'')); toast('Mode « '+x.nom+' » appliqué.'); render(); }); });
   if($('#ofoff')) $('#ofoff').onclick = ()=>confirmModal('Désactiver les offres ?', 'L’appli revient à son fonctionnement d’avant : seules les règles de « Cours gratuits / Premium » s’appliquent. Tes réglages sont gardés pour plus tard.', 'Désactiver', ()=>{ const c = ofCfg(); c.mode = ''; ofSave(c, 'Offres désactivées'); render(); });
   if($('#ofundo')) $('#ofundo').onclick = ()=>{ const s = OF_UNDO.pop(); DB.access.offres = JSON.parse(s); DB.access.version++; DB.access.misAJour = new Date().toISOString(); audit('Offres : modification annulée', 'Offres'); persist(); toast('Dernière modification annulée.'); render(); };
   document.querySelectorAll('select[data-of]').forEach(el=>el.onchange=()=>ofPerso(c=>ofSet(c, el.dataset.of, el.value), 'Offres : réglage modifié', el.dataset.of));
@@ -3752,6 +3820,8 @@ AFTER.offres = () => {
       if(!F.length){ toast('Coche au moins une formule.'); return; } }
     ofPerso(c=>{ c.promo = {actif:a, pct:Math.max(1,Math.min(90,pct||20)), du:du?new Date(du).toISOString():'', au:au?new Date(au).toISOString():'', formules:F.length===(DB.plans||[]).length?[]:F, titre:$('#ofprt').value.trim().slice(0,60)}; }, a ? 'Offres : promotion -'+pct+' % jusqu’au '+ofJour(au) : 'Offres : promotion arrêtée');
     toast(a ? 'Promotion enregistrée : -'+pct+' % jusqu’au '+ofJour(au)+'.' : 'Promotion arrêtée.'); };
+  $('#demj').onchange = e=>{ DEM_J = +e.target.value||30; demCharger(); };
+  demDessiner(); demCharger();
   $('#ofsj').onchange = e=>{ OFS_J = +e.target.value||30; ofStatsCharger(); };
   if(OFS && MODE==='supabase'){ $('#ofstats').classList.remove('muted'); $('#ofstats').innerHTML = ofStatsHTML(OFS); }
   ofStatsCharger(); };
@@ -4413,7 +4483,7 @@ function supabaseCard(){
 }
 function payCard(){
   const c = DB.paiementCfg || PAY_DEFAUT();
-  return `<div class="card" style="margin-top:18px"><div class="cardhead"><div class="grow"><h3>Paiement Mobile Money</h3><p class="sub">Numéros affichés aux élèves dans l’écran « Payer ». Laisse vide un moyen que tu n’utilises pas.</p></div>
+  return `<div class="card" style="margin-top:18px"><div class="cardhead"><div class="grow"><h3>Paiement par l’administrateur</h3><p class="sub">L’élève choisit son pass, t’écrit sur WhatsApp, paie, puis reçoit un code de toi (page Codes d’activation). Aucun lien Wave ni numéro de paiement n’est montré dans l’appli.</p></div>
     <label class="row" style="gap:8px;font-weight:600;cursor:pointer"><input type="checkbox" id="payon" ${c.actif?'checked':''}> Paiement ouvert</label></div>
     <div class="grid accgrid" style="gap:12px">
       ${Object.keys(OPS).map(k=>`<div><label class="lbl" for="pn-${k}"><span class="dot" style="background:${OPS[k][1]}"></span> ${OPS[k][0]}</label><input class="field" id="pn-${k}" data-num="${k}" inputmode="tel" placeholder="Ex. 07 00 00 00 00" value="${esc(c.numeros[k]||'')}"></div>`).join('')}
@@ -4421,7 +4491,7 @@ function payCard(){
       <div><label class="lbl" for="pcons">Consigne (facultatif)</label><input class="field" id="pcons" maxlength="160" placeholder="Ex. Validation dans la journée" value="${esc(c.consigne||'')}"></div>
       <div><label class="lbl" for="pcontact">💬 WhatsApp de l’administrateur (les élèves vous écrivent pour recevoir leur code)</label><input class="field" id="pcontact" inputmode="tel" placeholder="Ex. 07 00 00 00 00" value="${esc(c.contact||'')}"></div>
     </div>
-    <p class="sub" style="margin-top:10px">${c.actif?'✅ Les élèves connectés voient le bouton « Payer par Mobile Money ».':'Le paiement est fermé : les élèves voient « Le paiement arrive bientôt ».'} Les changements arrivent dans l’appli à sa prochaine ouverture.</p></div>`;
+    <p class="sub" style="margin-top:10px">Les numéros Mobile Money et la case « Paiement ouvert » ne servent pas dans ce mode : garde-les comme aide-mémoire. Sans numéro WhatsApp ici, l’appli utilise le 07 88 48 13 14. Les changements arrivent dans l’appli à sa prochaine ouverture.</p></div>`;
 }
 function bindPayCard(){
   const save = (msg)=>{ DB.paiementCfg = DB.paiementCfg || PAY_DEFAUT(); persist(); audit('Réglages de paiement modifiés', msg); toast('Réglages de paiement enregistrés.'); };
