@@ -1248,7 +1248,7 @@ AFTER.overview = ()=>{
 /* ---------- Venus de la vitrine revisioninfas.org (supabase/outils/5_venus_de_la_vitrine.sql) ----------
    L'appli enregistre « arrivee_vitrine » quand un étudiant arrive par un lien du site vitrine (?src=vitrine&via=…). */
 let VIT = null, VIT_T = 0, VIT_J = 30;
-const VIT_BOUTONS = {barre:'Bouton du haut', haut:'En-tête', 'barre-mobile':'Barre du bas (téléphone)', installer:'Rubrique « Installer »', final:'Appel final', 'accueil-j':'Bloc des J (accueil)', 'page-j':'Page « Les J »', 'partage-j':'J partagé sur WhatsApp', bouton:'Autre bouton', '':'Autre'};
+const VIT_BOUTONS = {barre:'Bouton du haut', haut:'En-tête', 'barre-mobile':'Barre du bas (téléphone)', installer:'Rubrique « Installer »', telecharger:'Télécharger l’application', final:'Appel final', 'accueil-j':'Bloc des J (accueil)', 'page-j':'Page « Les J »', 'partage-j':'J partagé sur WhatsApp', bouton:'Autre bouton', '':'Autre'};
 async function loadVit(){
   if(MODE!=='supabase'||!SB){ VIT = null; return; }
   try{ const {data,error} = await SB.rpc('stats_vitrine', {p_jours:VIT_J}); VIT = error ? {err: /stats_vitrine|function|PGRST/i.test(error.message||'') ? 'sql' : 'reseau'} : (data||{}); }
