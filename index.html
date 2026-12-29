@@ -395,6 +395,18 @@ details.adv{margin-top:28px;background:var(--card);border-radius:var(--r-lg);box
 details.adv>summary{cursor:pointer;font-weight:700;font-size:18px;padding:12px 0}
 details.adv .accgrid .card{box-shadow:none;border:1px solid var(--line)}
 .cempty{padding:30px;text-align:center;color:var(--muted);font-size:16px;background:var(--card);border-radius:var(--r-lg)}
+/* page « Gratuit et Premium » */
+.gpplan{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px;border:2px solid var(--line)}.gpplan.on{border-color:#0F8F6B}.gpplan h2,.gp3 h2,.gphead h2{margin:0;font-size:20px}.gpplan .grow,.gpl .grow,.gphead .grow{flex:1 1 0}.gpplan .grow{min-width:220px}
+.gpsw{width:58px;height:34px;border:0;border-radius:99px;background:var(--hidden);position:relative;flex:none}.gpsw:after{content:"";position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .15s}.gpsw[aria-checked=true]{background:#0F8F6B}.gpsw[aria-checked=true]:after{left:27px}
+.gp3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}.gp3 ul{list-style:none;margin:12px 0 0;padding:0;font-size:16px}.gp3 li{display:flex;gap:9px;margin:8px 0;line-height:1.35}.gp3 li i{font-style:normal;flex:none}.gp3 li i:empty{display:none}
+.gpt{display:inline-block;border-radius:99px;padding:6px 15px;font-weight:700;font-size:16px}.gpt.g,.gpp.g{background:#E0F5EE;color:#0B6B50}.gpt.p,.gpp.p{background:#EEE8FF;color:#4A22C9}.gpp.h{background:#ECEAF2;color:#4b4662}
+.gpatlas{background:#C4122F;color:#fff}.gpatlas li{display:block}
+.gpx{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.gpp{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:4px 4px 4px 13px;font-weight:600;font-size:15px}.gpp button{border:0;background:transparent;color:inherit;min-width:34px;min-height:34px;border-radius:50%;font-weight:700}
+.gp2{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start;margin-top:16px;scroll-margin-top:12px}.gpmat{padding:12px}.gpmat input{margin-bottom:8px}.gpmat>button{display:flex;width:100%;align-items:center;gap:10px;justify-content:space-between;border:0;background:transparent;border-radius:12px;padding:10px 12px;min-height:44px;text-align:left}.gpmat>button.on{background:var(--soft)}.gpmat small,.gpl small{color:var(--muted);font-size:14px}
+.gphead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.gphead h2{text-transform:none}.gpls{max-height:min(70vh,640px);overflow:auto}.gpl{display:flex;align-items:center;gap:14px;padding:11px 6px 11px 0;border-top:1px solid var(--line)}.gpl.sous{padding-left:18px}.gpl b,.gpl small{display:block}.gpseg button{min-height:36px}
+#gpsem{margin:16px 0}
+@media (max-width:1000px){.gp3,.gp2{grid-template-columns:1fr}.gpmat{display:flex;overflow-x:auto;flex-wrap:nowrap;gap:6px}.gpmat input{min-width:230px;margin:0}.gpmat>button{width:auto;flex:none}.gpls{max-height:none}}
+@media (max-width:620px){.gpl{flex-direction:column;align-items:stretch;gap:8px}.gpseg{display:flex}.gpseg button{flex:1}.gpplan .btn{flex:1}}
 @media (max-width:860px){.cstat{gap:8px}.cstat button{padding:12px}.cstat b{font-size:28px}.cstat span{font-size:14px}.cgrid{grid-template-columns:1fr}.big3 button{font-size:15px;padding:12px 2px}}
 
 /* ---------- signalements ---------- */
@@ -1096,7 +1108,7 @@ const PAGES = [
   {id:'overview', nom:'Vue d’ensemble', icon:'home', grp:1},
   {id:'eleves', nom:'Élèves', icon:'users', grp:1, count:()=>DB.profiles.length+nomsEleves().length},
   {id:'paiements', nom:'Paiements', icon:'card', grp:1, count:()=>(DB.payments||[]).filter(x=>x.statut==='a_verifier').length},
-  {id:'acces', nom:'Cours gratuits / Premium', icon:'lock', grp:1},
+  {id:'acces', nom:'Gratuit et Premium', icon:'lock', grp:1},
   {id:'offres', nom:'Offres', icon:'star', grp:1},
   {id:'engagement', nom:'Engagement', icon:'chart', grp:2},
   {id:'annonces', nom:'Annonces', icon:'bell', grp:2, count:()=>DB.announcements.filter(a=>annonceLive(a)).length},
@@ -1943,7 +1955,7 @@ const planNom = id => (DB.plans.find(p=>p.id===id)||{}).nom || id;
 let CPART=null, CPART_ERR='', CPART_OUV={};
 async function chargerCpart(){ if(MODE!=='supabase'||!SB){ CPART=null; return; } try{ const {data,error}=await SB.rpc('lister_codes_partages'); if(error) throw error; CPART=data||[]; CPART_ERR=''; }catch(e){ CPART=[]; CPART_ERR=/function|PGRST|404/.test(String(e&&e.message||e))?'Lance d’abord supabase/codes/3_codes_partages.sql dans Supabase (SQL Editor → Run).':frErr(e); } }
 function cpartEtat(c){ if(c.annule) return ['Arrêté','warn']; if(new Date(c.active_jusqu)<new Date()) return ['Expiré','warn']; if(c.activations>=c.max_personnes) return ['Complet','warn']; return ['Actif','ok']; }
-function cpartTexte(c){ return `🎁 Révision INFAS : code Premium « ${c.code} » (${c.jours} jour${c.jours>1?'s':''} gratuits).\nDans l’appli : touche « Passer Premium » puis « J’ai un code », et tape ${c.code}.\nÀ activer avant le ${dfr(c.active_jusqu,{day:'numeric',month:'long'})} à ${hfr(c.active_jusqu)} · ${c.max_personnes} personne${c.max_personnes>1?'s':''} maximum.`; }
+function cpartTexte(c){ return `🎁 Révision INFAS : code Premium « ${c.code} » (${c.jours} jour${c.jours>1?'s':''} gratuits).\nDans l’appli : touche « J’ai un code » (à l’accueil ou dans Mon compte), et tape ${c.code}.\nÀ activer avant le ${dfr(c.active_jusqu,{day:'numeric',month:'long'})} à ${hfr(c.active_jusqu)} · ${c.max_personnes} personne${c.max_personnes>1?'s':''} maximum.`; }
 function cpartCard(){
   if(MODE!=='supabase') return '';
   const f = UI.cpartF || {}, plans = (DB.plans||[]).filter(p=>p.actif);
@@ -2029,14 +2041,28 @@ VIEWS.paiements = ()=>{
 /* ---------- codes d'activation à usage unique (supabase/codes/1_codes.sql) ---------- */
 let CODES = null, CODES_ERR = '', CODES_NEUFS = [];
 async function chargerCodes(){ if(MODE!=='supabase'||!SB){ CODES=null; return; } try{ const {data,error}=await SB.rpc('lister_codes',{p_limite:500}); if(error) throw error; CODES=data||[]; CODES_ERR=''; }catch(e){ CODES=[]; CODES_ERR=/function|PGRST|404/.test(String(e&&e.message||e))?'Lancez d’abord supabase/codes/1_codes.sql dans Supabase.':frErr(e); } }
-function waCode(code, planNomTxt, tel){ let n=String(tel||'').replace(/[^0-9]/g,''); if(/^0\d{9}$/.test(n)) n='225'+n; const t=`Bonjour ! Voici ton code d’activation Révision INFAS (${planNomTxt}) : ${code}\nDans l’appli : touche « Passer Premium » (ou Mon compte → 🎟️ J’ai un code d’activation), écris ton nom puis le code. Pas besoin de compte Google. Bonne révision !`; return 'https://wa.me/'+(n||'')+'?text='+encodeURIComponent(t); }
-function codesCard(){
-  const cmois = UI.codesMois||1, fd = UI.codesD||0, f = UI.codesF||'libres', L=(CODES||[]).filter(c=>!fd||moisDe(c.plan)===fd).filter(c=>f==='tous'||(f==='libres'&&!c.utilise_at&&!c.annule)||(f==='utilises'&&c.utilise_at)||(f==='annules'&&c.annule&&!c.utilise_at));
-  const n = k=>(CODES||[]).filter(c=>k==='libres'?!c.utilise_at&&!c.annule:k==='utilises'?!!c.utilise_at:c.annule&&!c.utilise_at).length;
+/* lien d'activation : l'élève le touche et son Pass s'ouvre tout seul (sur iPhone, l'appli lui fait d'abord copier le code). Le code est après « # » : il n'est jamais envoyé au site. */
+const lienCode = code => (/\/revision-infas-test\//.test(location.href) ? CP_TEST+'#pass=' : 'https://revisioninfas.org/pass/#')+encodeURIComponent(code);
+function waCode(code, planNomTxt, tel){ let n=String(tel||'').replace(/[^0-9]/g,''); if(/^0\d{9}$/.test(n)) n='225'+n;
+  const c=(CODES||[]).find(x=>x.code===code), rendu=c&&c.reactive_at;
+  const t=`${rendu?'Bonjour, ton code est de nouveau utilisable'+(c.jours_restants?' pour les '+c.jours_restants+' jours qui te restaient':'')+'.':'Bonjour, merci pour ton paiement 🙏'}\n\nTouche ce lien pour ouvrir ton ${planNomTxt} :\n${lienCode(code)}\n\nSi le lien ne marche pas, ouvre l’appli, touche « J’ai un code » et écris : ${code}\n\nCe lien marche une seule fois : ne le partage pas.`;
+  return 'https://wa.me/'+(n||'')+'?text='+encodeURIComponent(t); }
+/* jours qui restent sur un code utilisé ; null si le serveur ne le dit pas encore (supabase/codes/5_reactiver_jours_restants.sql) */
+const resteCode = c => c.fin===undefined || c.fin===null ? null : Math.max(0, Math.ceil((Date.parse(c.fin)-Date.now())/DAY));
+const codeTexte = t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function codesLignes(){
+  const fd = UI.codesD||0, f = UI.codesF||'libres', q = codeTexte((UI.codesQ||'').trim());
+  /* une recherche regarde tous les codes, quel que soit le filtre */
+  const L = q ? (CODES||[]).filter(c=>codeTexte(c.code+' '+c.code.replace(/-/g,'')+' '+(c.eleve||'')+' '+(c.note||'')).includes(q)) : (CODES||[]).filter(c=>!fd||moisDe(c.plan)===fd).filter(c=>f==='tous'||(f==='libres'&&!c.utilise_at&&!c.annule)||(f==='utilises'&&c.utilise_at)||(f==='annules'&&c.annule&&!c.utilise_at));
   const ligne = c=>`<div class="coderow ${c.utilise_at?'used':c.annule?'off':''}"><div class="cc"><b class="code">${esc(c.code)}</b>${moisDe(c.plan)?`<span class="cduree m${moisDe(c.plan)}">${moisDe(c.plan)} mois</span>`:`<small>${esc(c.plan_nom||planNom(c.plan))}</small>`}<small>${c.note?esc(c.note)+' · ':''}créé le ${dfr(c.cree_at,{day:'numeric',month:'short'})}</small>
-      ${c.utilise_at?`<small class="ok">✅ Utilisé par ${esc(c.eleve||'un élève')} le ${dfr(c.utilise_at,{day:'numeric',month:'short'})} à ${hfr(c.utilise_at)}</small>`:c.annule?'<small class="bad">Annulé</small>':''}${c.reactive_at?`<small>↺ réactivé le ${dfr(c.reactive_at,{day:'numeric',month:'short'})}</small>`:''}</div>
-      ${c.utilise_at?`<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-creact="${esc(c.code)}" data-celeve="${esc(c.eleve||'')}" title="L’élève a changé de téléphone : le code redevient utilisable une fois">↺ Réactiver</button></div>`:''}${!c.utilise_at&&!c.annule?`<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-ccopy="${esc(c.code)}">Copier</button><button class="btn sm wa" data-cwa="${esc(c.code)}" data-cplan="${esc(c.plan_nom||planNom(c.plan))}">💬 WhatsApp</button><button class="btn sm" data-cann="${esc(c.code)}">Annuler</button></div>`:''}</div>`;
-  return `<div class="card" style="margin-top:18px" id="codes"><div class="cardhead"><div class="grow"><h3>🎟️ Codes d’activation</h3><p class="sub">Un code = 1, 3 ou 6 mois de Premium, utilisable une seule fois. Envoyez-le par WhatsApp à l’élève qui a payé (Mobile Money, espèces, revendeur, cadeau) : il le tape dans l’appli et son Premium s’active aussitôt.</p></div></div>
+      ${c.utilise_at?`<small class="ok">✅ Utilisé par ${esc(c.eleve||'un élève')} le ${dfr(c.utilise_at,{day:'numeric',month:'short'})} à ${hfr(c.utilise_at)}</small>`:c.annule?'<small class="bad">Annulé</small>':''}${c.utilise_at&&resteCode(c)!==null?`<small>${resteCode(c)?'⏳ '+resteCode(c)+' jour'+(resteCode(c)>1?'s':'')+' restants':'Pass terminé'}</small>`:''}${c.reactive_at?`<small>↺ réactivé ${(c.reactivations||1)>1?c.reactivations+' fois, ':''}le ${dfr(c.reactive_at,{day:'numeric',month:'short'})}${!c.utilise_at&&c.jours_restants?' : rend '+c.jours_restants+' jours':''}</small>`:''}</div>
+      ${c.utilise_at&&resteCode(c)!==0?`<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-creact="${esc(c.code)}" data-celeve="${esc(c.eleve||'')}" title="L’élève a changé de téléphone : le code redevient utilisable une fois">↺ Réactiver</button></div>`:''}${!c.utilise_at&&!c.annule?`<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-ccopy="${esc(c.code)}">Copier le code</button><button class="btn sm wa" data-cwa="${esc(c.code)}" data-cplan="${esc(c.plan_nom||planNom(c.plan))}">💬 Envoyer le lien</button><button class="btn sm" data-clien="${esc(c.code)}">🔗 Copier le lien</button><button class="btn sm" data-cann="${esc(c.code)}">Annuler</button></div>`:''}</div>`;
+  return L.map(ligne).join('')||`<p class="sub">${q?'Aucun code trouvé pour cette recherche.':'Aucun code dans cette liste.'}</p>`;
+}
+function codesCard(){
+  const cmois = UI.codesMois||1, fd = UI.codesD||0, f = UI.codesF||'libres';
+  const n = k=>(CODES||[]).filter(c=>k==='libres'?!c.utilise_at&&!c.annule:k==='utilises'?!!c.utilise_at:c.annule&&!c.utilise_at).length;
+  return `<div class="card" style="margin-top:18px" id="codes"><div class="cardhead"><div class="grow"><h3>🎟️ Codes d’activation</h3><p class="sub">Un code = 1, 3 ou 6 mois de Premium, utilisable une seule fois. Envoyez-le par WhatsApp à l’élève qui a payé (Mobile Money, espèces, revendeur, cadeau) : il touche le lien (ou tape le code) et son Premium s’active aussitôt.</p></div></div>
     ${MODE!=='supabase'?`<div class="msg warn">Connectez le tableau de bord à Supabase pour créer des codes.</div>`:CODES_ERR?`<div class="msg bad">${esc(CODES_ERR)}</div>`:`
     <div class="codeform"><div style="flex:1 1 100%"><span class="lbl">Durée du code</span><div class="cdurees" role="radiogroup" aria-label="Durée du code">${PASS_STD.map(x=>{ const p=passDe(x.mois), dispo=(CODES||[]).filter(c=>!c.utilise_at&&!c.annule&&moisDe(c.plan)===x.mois).length;
         return `<button role="radio" aria-checked="${cmois===x.mois}" class="${cmois===x.mois?'on':''}" data-cmois="${x.mois}"><b>${x.mois} mois</b><span>${p&&p.actif?fcfa(p.prix):'🎁 offert'}</span><small>${dispo} disponible${dispo>1?'s':''}</small></button>`; }).join('')}</div></div>
@@ -2045,9 +2071,10 @@ function codesCard(){
       <div style="align-self:flex-end"><button class="btn pri" id="cgo">Créer 1 code de ${cmois} mois</button></div></div>
     ${CODES_NEUFS.length?`<div class="codesneufs"><b>Codes créés :</b> ${CODES_NEUFS.length} <button class="btn sm" id="ccopyall">Tout copier</button><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${CODES_NEUFS.map(c=>`<span class="code big">${esc(c)}</span>`).join('')}</div>
       <label class="lbl" for="ctel" style="margin-top:10px">Numéro WhatsApp de l’élève (facultatif, pour envoyer directement)</label><input class="field" id="ctel" inputmode="tel" placeholder="Ex. 07 01 02 03 04" style="max-width:260px"></div>`:''}
-    <div class="chips" style="margin:14px 0 10px">${[['libres','Disponibles'],['utilises','Utilisés'],['annules','Annulés'],['tous','Tous']].map(([v,l])=>`<button class="chip ${f===v?'on':''}" data-cf="${v}">${l}${v!=='tous'?' · '+n(v):''}</button>`).join('')}<button class="btn sm" id="creload" style="margin-left:auto">Actualiser</button></div>
+    <input class="field" id="cq" type="search" placeholder="🔎 Chercher un code, un nom, une note" aria-label="Chercher un code" value="${esc(UI.codesQ||'')}" style="margin-top:14px">
+    <div class="chips" style="margin:10px 0 10px">${[['libres','Disponibles'],['utilises','Utilisés'],['annules','Annulés'],['tous','Tous']].map(([v,l])=>`<button class="chip ${f===v?'on':''}" data-cf="${v}">${l}${v!=='tous'?' · '+n(v):''}</button>`).join('')}<button class="btn sm" id="creload" style="margin-left:auto">Actualiser</button></div>
     <div class="chips" style="margin:0 0 12px">${[[0,'Toutes'],[1,'1 mois'],[3,'3 mois'],[6,'6 mois']].map(([v,l])=>`<button class="chip ${fd===v?'on':''}" data-cd="${v}">${l}</button>`).join('')}</div>
-    <div class="codelist">${CODES===null?'<p class="sub">Chargement…</p>':L.map(ligne).join('')||'<p class="sub">Aucun code dans cette liste.</p>'}</div>`}
+    <div class="codelist">${CODES===null?'<p class="sub">Chargement…</p>':codesLignes()}</div>`}
   </div>`;
 }
 function bindCodes(){
@@ -2068,10 +2095,24 @@ function bindCodes(){
       CODES_NEUFS=data.codes||[]; audit(`${CODES_NEUFS.length} code${CODES_NEUFS.length>1?'s':''} d’activation créé${CODES_NEUFS.length>1?'s':''}`, data.plan+(note?' · '+note:'')); await chargerCodes(); render(); toast(`${CODES_NEUFS.length} code${CODES_NEUFS.length>1?'s':''} créé${CODES_NEUFS.length>1?'s':''}.`);
     }catch(e){ toast(frErr(e)); $('#cgo').disabled=false; } };
   if($('#ccopyall')) $('#ccopyall').onclick=()=>cp(CODES_NEUFS.join('\n'));
-  document.querySelectorAll('[data-ccopy]').forEach(b=>b.onclick=()=>cp(b.dataset.ccopy));
-  document.querySelectorAll('[data-cwa]').forEach(b=>b.onclick=()=>{ const tel=($('#ctel')||{}).value||''; window.open(waCode(b.dataset.cwa,b.dataset.cplan,tel),'_blank','noopener'); });
   document.querySelectorAll('.codesneufs .code').forEach(el=>el.onclick=()=>cp(el.textContent));
-  document.querySelectorAll('[data-creact]').forEach(b=>b.onclick=()=>confirmModal('Réactiver ce code ?',`À utiliser si ${b.dataset.celeve||'l’élève'} a changé de téléphone ou effacé son navigateur. Le code ${b.dataset.creact} redevient utilisable une fois ; l’accès Premium de l’ancien téléphone s’arrête. L’élève retape son nom et le même code.`,'Réactiver',async()=>{ closeModal(); try{ const {data,error}=await SB.rpc('reactiver_code',{p_code:b.dataset.creact}); if(error) throw error; if(!data||!data.ok) throw new Error('Code introuvable ou pas encore utilisé.'); audit('Code d’activation réactivé', b.dataset.creact); await chargerCodes(); render(); toast('Code réactivé : l’élève peut le retaper.'); }catch(e){ toast(/function|PGRST|404/.test(String(e&&e.message||e))?'Lancez d’abord supabase/codes/2_sans_compte.sql dans Supabase.':frErr(e)); } }));
+  if($('#cq')) $('#cq').oninput = e=>{ UI.codesQ = e.target.value; document.querySelector('.codelist').innerHTML = codesLignes(); bindLignes(); };
+  bindLignes();
+}
+function bindLignes(){
+  const cp = t=>{ navigator.clipboard.writeText(t).then(()=>toast('Copié.')).catch(()=>toast('Copie impossible : sélectionne le texte.')); };
+  document.querySelectorAll('[data-ccopy]').forEach(b=>b.onclick=()=>cp(b.dataset.ccopy));
+  document.querySelectorAll('[data-clien]').forEach(b=>b.onclick=()=>cp(lienCode(b.dataset.clien)));
+  document.querySelectorAll('[data-cwa]').forEach(b=>b.onclick=()=>{ const tel=($('#ctel')||{}).value||''; window.open(waCode(b.dataset.cwa,b.dataset.cplan,tel),'_blank','noopener'); });
+  document.querySelectorAll('[data-creact]').forEach(b=>b.onclick=()=>{ const c=(CODES||[]).find(x=>x.code===b.dataset.creact)||{code:b.dataset.creact}, j=resteCode(c), nb=c.reactivations||(c.reactive_at?1:0);
+    confirmModal('Réactiver ce code ?', `<b>${esc(c.code)}</b><br>Élève : <b>${esc(c.eleve||'nom inconnu')}</b>${c.utilise_at?', activé le '+dfr(c.utilise_at,{day:'numeric',month:'long'}):''}.${c.note?'<br>Ta note : '+esc(c.note):''}
+      <br><br>${j===null?'⚠️ Colle d’abord <b>supabase/codes/5_reactiver_jours_restants.sql</b> dans Supabase : sans lui, le code redonne toute la durée.':'Il lui reste <b>'+j+' jour'+(j>1?'s':'')+'</b> : le code rendra seulement ces jours.'}
+      ${nb?'<br><br>⚠️ <b>Ce code a déjà été réactivé '+nb+' fois.</b> L’élève le donne peut-être à un ami : demande-lui pourquoi.':''}
+      <br><br>L’accès de l’ancien téléphone s’arrête tout de suite. L’élève retouche son lien, ou retape le même code.`, 'Réactiver', async()=>{ closeModal();
+      try{ const {data,error}=await SB.rpc('reactiver_code',{p_code:c.code}); if(error) throw error;
+        if(!data||!data.ok) throw new Error(data&&data.raison==='fini' ? 'Ce Pass est déjà terminé : rien à rendre. Vends un nouveau code.' : 'Code introuvable ou pas encore utilisé.');
+        audit('Code d’activation réactivé', c.code+(data.jours?' · '+data.jours+' j':'')); await chargerCodes(); render(); toast(data.jours ? 'Code réactivé pour '+data.jours+' jour'+(data.jours>1?'s':'')+'.' : 'Code réactivé : l’élève peut le retaper.'); }
+      catch(e){ toast(/function|PGRST|404/.test(String(e&&e.message||e))?'Lance d’abord supabase/codes/2_sans_compte.sql dans Supabase.':frErr(e)); } }); });
   document.querySelectorAll('[data-cann]').forEach(b=>b.onclick=()=>confirmModal('Annuler ce code ?',`Le code ${b.dataset.cann} ne pourra plus être utilisé.`,'Annuler le code',async()=>{ closeModal(); try{ const {error}=await SB.rpc('annuler_code',{p_code:b.dataset.cann}); if(error) throw error; audit('Code d’activation annulé', b.dataset.cann); await chargerCodes(); render(); toast('Code annulé.'); }catch(e){ toast(frErr(e)); } }));
 }
 AFTER.paiements = ()=>{
@@ -2159,7 +2200,95 @@ function bindPromo(){
     DB.access.version++; DB.access.misAJour=new Date().toISOString(); persist();
     audit(on?'Semaine gratuite activée':'Semaine gratuite désactivée', on?`du ${dfr(du)} au ${dfr(au)}`:''); render(); toast(on?'Semaine gratuite enregistrée.':'Semaine gratuite désactivée.'); };
 }
-VIEWS.acces = ()=>{
+/* =========================================================
+   PAGE « GRATUIT ET PREMIUM » (variantes 1 + 3 approuvées par Daniel, 29/12/2026)
+   Un écran simple : le plan, ce qui est gratuit, ce que le Pass ouvre, l'atlas, puis seulement les exceptions.
+   Trois états : '' = questions gratuites puis Pass (la règle), 'offert' = tout le cours ouvert (offres.offerts), 'masque'.
+   L'ancienne page reste entière dans « Réglages détaillés ».
+   ========================================================= */
+/* vrai quand l'appli donne N questions gratuites par sujet : le réglage Gratuit / Premium d'un cours entier n'a alors plus d'effet */
+const gpMode = ()=>{ const c = ofCfg(); return !!c.mode && c.mode!=='lancement' && +c.gratuites>0; };
+const gpOfferts = ()=>{ const o = ofCfg().offerts||{}; return {cours:o.cours||{}, plus:o.plus||{}}; };
+const gpEtat = m => effective('matiere:'+m.id).acces==='masque' ? 'masque' : gpOfferts().cours[m.id] ? 'offert' : '';
+/* 'premium' : ancien réglage d'un sujet ajouté (fermé sans questions gratuites) */
+const gpEtatPlus = (m,p) => ((DB.access.plusapp||{})[m.id]||{})[p.id] || ((gpOfferts().plus[m.id]||{})[p.id] ? 'offert' : '');
+const gpNb = ()=>{ const n = +ofCfg().gratuites||5; return n+' gratuite'+(n>1?'s':''); };
+function gpOffrir(cours, plus, oui){   /* cours : [id], plus : [[cours, sujet ajouté]] */
+  const c = ofCfg(), o = c.offerts = {cours:Object.assign({}, gpOfferts().cours), plus:JSON.parse(JSON.stringify(gpOfferts().plus))};
+  cours.forEach(id=>{ if(oui) o.cours[id] = 1; else delete o.cours[id]; });
+  plus.forEach(([mid,pid])=>{ const L = o.plus[mid] = o.plus[mid]||{}; if(oui) L[pid] = 1; else delete L[pid]; if(!Object.keys(L).length) delete o.plus[mid]; });
+  if(JSON.stringify(o)!==JSON.stringify(gpOfferts())) ofSave(c, oui?'Cours offert en entier':'Cours : retour à la règle', [...cours.map(id=>labelOf('matiere:'+id)), ...plus.map(x=>x[1])].slice(0,6).join(', '));
+}
+function gpRegle(cours, v){
+  const K = cours.map(id=>'matiere:'+id);
+  if(v==='masque') setCourses(K, 'masque');
+  else { const R = DB.access.regles, caches = K.filter(k=>effective(k).acces==='masque'); setCourses(caches.filter(k=>R[k]&&R[k].acces==='masque'), 'inh');
+    setCourses(caches.filter(k=>effective(k).acces==='masque'), 'gratuit'); }   /* caché par son groupe : il faut l'ouvrir lui-même */
+  gpOffrir(cours, [], v==='offert');
+}
+function gpReglePlus(mid, pid, v){ if((((DB.access.plusapp||{})[mid]||{})[pid]||'')!==(v==='masque'?'masque':'')) setPlus(mid, pid, v==='masque'?'masque':''); gpOffrir([], [[mid,pid]], v==='offert'); }
+const gpSeg = (attrs, v, nom) => `<div class="seg gpseg" role="radiogroup" aria-label="${esc(nom)}">${[['',gpNb()],['offert','Tout offert'],['masque','Masqué']].map(([k,l])=>`<button role="radio" aria-checked="${v===k}" class="${v===k?'on '+(k==='masque'?'masque':'gratuit'):''}" ${attrs} data-v="${k}">${l}</button>`).join('')}</div>`;
+function gpExceptions(){ const L = [];
+  matAll().forEach(m=>{ const e = gpEtat(m); if(e) L.push({mid:m.id, pid:'', e, nom:m.court||m.nom}); (m.plus||[]).forEach(p=>{ const x = gpEtatPlus(m,p); if(x) L.push({mid:m.id, pid:p.id, e:x, nom:p.titre}); }); });
+  return L; }
+const gpSujetsRegles = ()=>Object.keys(DB.access.regles).filter(k=>/\/sujet:\d+$/.test(k)).length;
+function gpPlanBox(vis, c){ const vente = (DB.plans||[]).filter(p=>p.actif).sort((a,b)=>a.jours-b.jours).map(p=>`${esc(p.nom.replace(/^Pass\s+/,''))} ${fmt(p.prix)} F`).join(' · ');
+  const mode = OF_MODES[c.mode] ? OF_MODES[c.mode].nom.replace(/^\S+\s/,'') : 'aucun';
+  return `<div class="card gpplan ${vis?'on':''}"><button class="gpsw" id="gpsw" role="switch" aria-checked="${vis}" aria-label="Premium"></button><div class="grow"><h2>${vis?`Premium activé : plan ${esc(mode)}`:'Premium pas encore activé'}</h2>
+    <p class="sub">${vis?`${+c.gratuites||0} questions gratuites par sujet · ${vente||'aucun Pass en vente'}`:'Aujourd’hui, tout est ouvert à tous les élèves et l’atlas est caché. Tu peux préparer les réglages : ils s’appliqueront à l’activation.'}</p></div>
+    <button class="btn" id="gpmodif">Modifier</button><button class="btn" id="preview">${ic('eye')}Voir comme un élève</button></div>`; }
+function gpBlocs(c, atl){ const f = c.f, n = +c.gratuites||5, choix = [[f.flash!=='premium','Flashcards'],[f.examens!=='premium','Examens blancs'],[f.erreurs!=='premium','Refaire mes erreurs'],[f.suivi!=='premium','Mes notes']];
+  const li = (e,L)=>`<ul>${L.map(x=>`<li><i>${e}</i>${x}</li>`).join('')}</ul>`;
+  return `<div class="gp3"><div class="card"><span class="gpt g">🆓 Gratuit pour tous</span>${li('✅',[`${n} questions par sujet, avec correction`,'Cours et résumés',...choix.filter(x=>x[0]).map(x=>x[1]),...(f.calc==='essai'?[`Calculatrice et table de Lund pendant les ${n} questions`]:f.calc==='gratuit'?['Calculatrice et table de Lund']:[]),...(atl?['La partie gratuite de l’atlas']:[])])}</div>
+    <div class="card"><span class="gpt p">⭐ Avec le Pass</span>${li('🔓',['Toutes les autres questions',...choix.filter(x=>!x[0]).map(x=>x[1]),...(f.calc!=='gratuit'?['Calculatrice et table de Lund partout']:[]),...(atl?['L’atlas 3D complet']:[])])}</div>
+    <div class="card gpatlas"><h2>🦴 Atlas 3D</h2>${atl?li('',['<b>Sans Pass :</b> partie gratuite, cadenas sur le reste','<b>Avec Pass :</b> tout s’ouvre, avec le même code','<b>Téléchargement :</b> tout seul, en bas de l’écran, pendant que l’élève regarde']):'<p>Caché aux élèves pour l’instant.</p>'}</div></div>`; }
+const GP_PUCE = {offert:['🎁','tout offert','g'], masque:['🙈','masqué','h'], premium:['🔒','fermé, sans questions gratuites','p']};
+function gpExcBox(){ const L = gpExceptions(), n = matAll().length - new Set(L.filter(x=>!x.pid).map(x=>x.mid)).size, s = gpSujetsRegles(), VUS = 12, tout = UI.cours.gpTout;
+  return `<div class="card"><div class="cardhead"><div class="grow"><h3>Exceptions</h3><p class="sub">Tous les cours suivent la règle « ${gpNb()} par sujet ». Ajoute seulement ceux qui sont différents.</p></div><button class="btn pri" id="gpaj" aria-expanded="${!!UI.cours.gpOuvert}">${UI.cours.gpOuvert?'Fermer la liste':'+ Ajouter une exception'}</button></div>
+    <div class="gpx">${(tout?L:L.slice(0,VUS)).map(x=>{ const [e,t,k] = GP_PUCE[x.e]; return `<span class="gpp ${k}">${e} ${esc(x.nom)} : ${t}<button data-gpx="${esc(x.mid)}" data-p="${esc(x.pid)}" aria-label="Retirer l’exception ${esc(x.nom)}">✕</button></span>`; }).join('')||'<span class="muted">Aucune exception.</span>'}${L.length>VUS&&!tout?`<button class="lnk" id="gptout">Voir les ${L.length}</button>`:''}</div>
+    <p class="sub" style="margin-top:12px">${n} cours sur ${matAll().length} suivent la règle.${s?` ${s} sujet${s>1?'s sont réglés':' est réglé'} un par un dans les réglages détaillés.`:''}</p></div>`; }
+/* variante 3 : matières à gauche, cours et sujets à droite */
+function gpListe(){ const r = CATALOGUE.find(x=>x.id===UI.cours.gpRub) || CATALOGUE[0]; if(!r) return '';
+  const q = nrmTxt((UI.cours.gpQ||'').trim()), M = q ? matAll() : r.matieres, ok = t=>!q||nrmTxt(t).includes(q), lignes = [];
+  M.forEach(m=>{ const e = gpEtat(m);
+    if(ok(m.nom+' '+(m.court||''))) lignes.push(`<div class="gpl"><div class="grow"><b>${esc(m.nom)}</b><small>${sujetsOf(m)} sujet${sujetsOf(m)>1?'s':''} · ${fmt(m.q)} questions</small></div>${gpSeg(`data-gpc="${esc(m.id)}"`, e, m.nom)}</div>`);
+    if(!e) (m.plus||[]).forEach(p=>{ if(ok(p.titre)){ const x = gpEtatPlus(m,p); lignes.push(`<div class="gpl sous"><div class="grow"><b>${esc(p.titre)}</b><small>${p.nsuj} sujet${p.nsuj>1?'s':''} · ${fmt(p.nq)} questions${x==='premium'?' · 🔒 fermé (ancien réglage)':''}</small></div>${gpSeg(`data-gpc="${esc(m.id)}" data-p="${esc(p.id)}"`, x, p.titre)}</div>`); } }); });
+  const etats = new Set(r.matieres.map(gpEtat));
+  return `<div class="gphead"><h2>${q?'Résultats':esc(r.nom)}</h2><span class="muted">${q?lignes.length+' trouvé'+(lignes.length>1?'s':''):`${r.matieres.length} cours · ${fmt(r.matieres.reduce((a,m)=>a+(m.q||0),0))} questions`}</span>${q?'':`<span class="grow"></span><span class="muted">Tout le groupe :</span>${gpSeg(`data-gpg="${esc(r.id)}"`, etats.size===1?[...etats][0]:null, 'Tout le groupe '+r.nom)}`}</div>
+    <div class="gpls">${lignes.join('')||'<p class="muted">Rien trouvé.</p>'}</div>`; }
+const gpDetailBox = ()=>`<div class="gp2" id="gpdet"><div class="card gpmat"><input class="field" id="gpq" type="search" placeholder="🔎 Chercher un cours, un J" aria-label="Chercher un cours ou un sujet" value="${esc(UI.cours.gpQ||'')}">
+  ${CATALOGUE.map(r=>{ const n = gpExceptions().filter(x=>r.matieres.some(m=>m.id===x.mid)).length; return `<button data-gpr="${esc(r.id)}" class="${(UI.cours.gpRub||CATALOGUE[0].id)===r.id?'on':''}"><b>${esc(r.nom)}</b><small>${n?n+' exception'+(n>1?'s':''):r.matieres.length+' cours'}</small></button>`; }).join('')}</div><div class="card" id="gpliste">${gpListe()}</div></div>`;
+function gpPage(){ const pc = DB.paiementCfg||{}, vis = pc.visible===true, c = ofCfg(), atl = pc.atlas===true||!vis, C = UI.cours;
+  const autre = vis && !gpMode();
+  return headHTML('Gratuit et Premium', 'Ce qui est gratuit, ce que le Pass ouvre, et les exceptions.') + `
+  ${MODE==='supabase'&&syncState!=='error'&&syncState!=='pending'?'':syncBox()}
+  ${undoBar()}
+  ${gpPlanBox(vis, c)}
+  ${autre?`<div class="card" style="border:2px solid var(--amber)"><b>Le plan Standard n’est pas actif.</b><p class="sub">Aucun nombre de questions gratuites par sujet n’est choisi : ce sont les réglages détaillés, cours par cours, qui comptent.</p><button class="btn pri" id="gpstd">Passer au plan Standard</button></div>`:''}
+  ${gpBlocs(vis?c:ofPlanPrevu(), atl)}
+  ${gpExcBox()}
+  ${C.gpOuvert?gpDetailBox():''}
+  <details class="adv" id="gpsem" ${C.gpSem?'open':''}><summary>🎁 Semaine gratuite : ${promoEtat(DB.access.promo)[0].toLowerCase()}</summary>${promoCard()}</details>
+  <p style="margin:0"><button class="lnk" id="gpdetail">⚙️ Réglages détaillés (sujet par sujet, correction à la fin, années, sauvegarde)</button></p>`; }
+/* ce que donnera l'activation : le mode déjà choisi, sinon Standard. Rien n'est enregistré ici */
+function ofPlanPrevu(){ const c = ofCfg(); return ['standard','concours','perso'].includes(c.mode) ? c : Object.assign(c, {gratuites:c.gratuites||5, f:Object.assign(OF_DEF().f, {suivi:'gratuit', calc:'essai', explications:'gratuit', flash:'premium'})}); }
+function gpBind(){ const C = UI.cours, q = s=>document.querySelectorAll(s);
+  bindUndo(); bindPromo(); $('#preview').onclick = previewModal; $('#gpsw').onclick = ofBasculer; $('#gpmodif').onclick = ()=>go('offres');
+  if($('#gpstd')) $('#gpstd').onclick = ()=>confirmModal('Passer au plan Standard ?', OF_MODES.standard.d+'<br><br>Les élèves le verront à leur prochaine ouverture de l’appli.', 'Appliquer', ()=>{ ofSave(ofPreset('standard'), 'Offres : mode Standard'); toast('Plan Standard appliqué.'); render(); });
+  $('#gpsem').ontoggle = e=>{ C.gpSem = e.target.open; };
+  $('#gpdetail').onclick = ()=>{ C.detail = true; render(); scrollTo(0,0); };
+  $('#gpaj').onclick = ()=>{ C.gpOuvert = !C.gpOuvert; render(); if(C.gpOuvert) $('#gpdet').scrollIntoView({block:'start'}); };
+  if($('#gptout')) $('#gptout').onclick = ()=>{ C.gpTout = true; render(); };
+  q('[data-gpx]').forEach(b=>b.onclick=()=>{ const m = b.dataset.gpx, p = b.dataset.p; if(p) gpReglePlus(m,p,''); else gpRegle([m],''); persist(); toast('Retour à la règle.'); render(); });
+  q('[data-gpr]').forEach(b=>b.onclick=()=>{ C.gpRub = b.dataset.gpr; C.gpQ = ''; render(); });
+  if($('#gpq')) $('#gpq').oninput = e=>{ C.gpQ = e.target.value; $('#gpliste').innerHTML = gpListe(); gpBindListe(); };
+  gpBindListe();
+}
+function gpBindListe(){ const dit = (v,nom)=>toast(`${v==='offert'?'🎁 Tout offert':v==='masque'?'🙈 Masqué':'🆓 '+gpNb()} : ${nom}`), garde = ()=>{ const L = document.querySelector('.gpls'), y = L?L.scrollTop:0; render(); const N = document.querySelector('.gpls'); if(N) N.scrollTop = y; };
+  document.querySelectorAll('[data-gpc]').forEach(b=>b.onclick=()=>{ const {gpc:m,p,v} = b.dataset; if(p) gpReglePlus(m,p,v); else gpRegle([m],v); persist(); dit(v, p||labelOf('matiere:'+m)); garde(); });
+  document.querySelectorAll('[data-gpg]').forEach(b=>b.onclick=()=>{ const r = CATALOGUE.find(x=>x.id===b.dataset.gpg), v = b.dataset.v;
+    confirmModal(`${v==='offert'?'Offrir':v==='masque'?'Masquer':'Remettre à la règle'} tout le groupe ?`, `<b>${esc(r.nom)}</b> : ${r.matieres.length} cours.`, 'Appliquer', ()=>{ gpRegle(r.matieres.map(m=>m.id), v); persist(); dit(v, r.nom); garde(); }); }); }
+const accesDetail = ()=>{
   const C = UI.cours, all = matAll(), cnt = {gratuit:0, premium:0, masque:0};
   all.forEach(m=>cnt[effective('matiere:'+m.id).acces]++);
   const vis = CATALOGUE.map(r=>({r, ms:r.matieres.filter(courseOk)})).filter(x=>x.ms.length);
@@ -2167,8 +2296,8 @@ VIEWS.acces = ()=>{
   const allSel = visKeys.length && visKeys.every(k=>C.sel.has(k));
   const fils = [...new Set(all.flatMap(m=>[].concat(m.fil||[])))].filter(f=>FIL_NOM[f]);
   const chip = (attr,v,l,cur)=>`<button class="chip ${cur===v?'on':''}" data-${attr}="${v}" aria-pressed="${cur===v}">${l}</button>`;
-  return headHTML('Cours gratuits et Premium', 'Sur chaque cours, touchez <b>🆓 Gratuit</b>, <b>⭐ Premium</b> ou <b>🙈 Masqué</b>. C’est enregistré tout de suite.',
-      `<button class="btn" id="preview">${ic('eye')}Voir comme un élève gratuit</button>`) + `
+  return headHTML('Réglages détaillés des cours', (gpMode()?'<b>Avec les questions gratuites par sujet, les boutons « Gratuit » et « Premium » d’un cours entier ne changent rien.</b> Utilise plutôt la page simple. ':'')+'Sur chaque cours, touchez <b>🆓 Gratuit</b>, <b>⭐ Premium</b> ou <b>🙈 Masqué</b>. C’est enregistré tout de suite.',
+      `<button class="btn" id="gpretour">← Page simple</button><button class="btn" id="preview">${ic('eye')}Voir comme un élève gratuit</button>`) + `
   ${syncBox()}
   ${undoBar()}
   ${promoCard()}
@@ -2281,7 +2410,10 @@ function matBody(m){
         <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-sfc="${k}" ${FC[k]||FC[mk]?'checked':''} ${FC[mk]?'disabled':''} style="width:18px;height:18px"> 📝 Correction à la fin</label></span></div>`; }
   return h;
 }
+VIEWS.acces = ()=>UI.cours.detail ? accesDetail() : gpPage();
 AFTER.acces = ()=>{
+  if(!UI.cours.detail) return gpBind();
+  $('#gpretour').onclick = ()=>{ UI.cours.detail = false; render(); scrollTo(0,0); };
   bindPromo(); bindUndo(); bindBulkSuj(); bindPremCheck();
   const C = UI.cours, q = sel=>document.querySelectorAll(sel);
   q('[data-rule]').forEach(b=>b.onclick=()=>{ setRule(b.dataset.rule, b.dataset.v); render(); });
@@ -2317,7 +2449,7 @@ function orphans(){ return Object.keys(DB.access.regles).filter(k=>!NODES[k]); }
 
 /* ---------- Annuler : chaque changement de la page « Cours gratuits et Premium » peut être défait ---------- */
 const UNDO_ACC = []; let UNDO_GEN = 0;
-function accSnap(){ const A = DB.access; return JSON.stringify({regles:A.regles||{}, questions:A.questions||{}, plusapp:A.plusapp||{}, fincorr:A.fincorr||{}, promo:A.promo||null, contact:A.contact||null, defaut:A.defaut}); }
+function accSnap(){ const A = DB.access; return JSON.stringify({regles:A.regles||{}, questions:A.questions||{}, plusapp:A.plusapp||{}, fincorr:A.fincorr||{}, promo:A.promo||null, contact:A.contact||null, defaut:A.defaut, offerts:(A.offres||{}).offerts||null}); }
 function undoBar(){ const n = UNDO_ACC.length;
   return `<div id="undoacc" class="undobar" role="region" aria-label="Annuler" style="position:sticky;top:8px;z-index:30;display:${n?'flex':'none'};align-items:center;gap:10px;flex-wrap:wrap;background:var(--ink,#1d1b2e);color:#fff;border-radius:14px;padding:10px 14px;margin:0 0 14px;box-shadow:0 6px 20px rgba(0,0,0,.18)">
     <span style="flex:1;min-width:160px">↶ <b>${n}</b> modification${n>1?'s':''} sur cette page. Vous pouvez revenir en arrière.</span>
@@ -2326,7 +2458,7 @@ function undoBar(){ const n = UNDO_ACC.length;
 function majUndo(){ const el = document.getElementById('undoacc'); if(!el) return; const w = document.createElement('div'); w.innerHTML = undoBar(); el.replaceWith(w.firstElementChild); bindUndo(); }
 function restaurerAcc(snap, combien){
   UNDO_GEN++; const o = JSON.parse(snap), A = DB.access;
-  A.regles = o.regles; A.questions = o.questions; A.plusapp = o.plusapp; A.fincorr = o.fincorr; A.defaut = o.defaut; if(o.promo) A.promo = o.promo; else delete A.promo;
+  A.regles = o.regles; A.questions = o.questions; A.plusapp = o.plusapp; A.fincorr = o.fincorr; A.defaut = o.defaut; if(o.promo) A.promo = o.promo; else delete A.promo; if(A.offres){ if(o.offerts) A.offres.offerts = o.offerts; else delete A.offres.offerts; }
   A.version++; A.misAJour = new Date().toISOString();
   audit(combien>1 ? `Annulation de ${combien} modifications` : 'Annulation de la dernière modification', 'Cours gratuits et Premium');
   toast(combien>1 ? `⟲ ${combien} modifications annulées.` : '↶ Dernière modification annulée.'); render();
@@ -3689,23 +3821,23 @@ VIEWS.offres = () => { const c = ofCfg(), f = c.f, m = c.mode, plans = DB.plans 
   const vis = ((DB.paiementCfg||{}).visible)===true, atl = ((DB.paiementCfg||{}).atlas)===true;
   return headHTML('Offres', 'Tout ce que voient les élèves non Premium : verrous, bouton « Débloquer », essai, formules, promotions.', OF_UNDO.length ? `<button class="btn" id="ofundo">↩️ Annuler la dernière modification</button>` : '') + `
   <div class="card" style="margin-bottom:18px;border:2px solid ${vis?'var(--line)':'var(--amber)'}"><div class="cardhead"><div class="grow"><h3>💳 Paiement : appli des étudiants et atlas 3D</h3>
-    <p class="sub">${vis?'<b>Activé partout.</b> Appli : '+(OF_MODES[m]?'mode « '+OF_MODES[m].nom.replace(/^\S+\s/,'')+' »':'règles de « Cours gratuits / Premium »')+'. Atlas 3D : 2 fiches gratuites par groupe, le reste avec le Pass. <b>Un seul code</b> ouvre tout.':'<b>Masqué partout.</b> Aucun prix dans l’appli. <b>Tous les élèves sont Premium</b> pour les questions (« MEMBRE PREMIUM »). L’atlas 3D n’est pas affiché.'}</p>
+    <p class="sub">${vis?'<b>Activé partout.</b> Appli : '+(OF_MODES[m]?'mode « '+OF_MODES[m].nom.replace(/^\S+\s/,'')+' »':'règles de « Gratuit et Premium »')+'. Atlas 3D : 2 fiches gratuites par groupe, le reste avec le Pass. <b>Un seul code</b> ouvre tout.':'<b>Masqué partout.</b> Aucun prix dans l’appli. <b>Tous les élèves sont Premium</b> pour les questions (« MEMBRE PREMIUM »). L’atlas 3D n’est pas affiché.'}</p>
     ${vis?`<p class="sub" style="margin-top:6px">🦴 Atlas 3D : <b>${atl?'affiché':'caché'}</b> · <button class="btn sm" id="ofatl">${atl?'Cacher l’atlas pour l’instant':'Afficher l’atlas'}</button></p>`:''}</div>
     <button class="btn ${vis?'':'pri'}" id="ofvis">${vis?'🙈 Masquer tout le paiement':'👁️ Activer tout le paiement'}</button></div></div>` + `
-  <div class="card"><div class="cardhead"><div class="grow"><h3>Mode des offres</h3><p class="sub">${m ? 'Mode actuel : <b>'+OF_MODES[m].nom+'</b>' : 'Aucun mode choisi : l’appli fonctionne comme avant (règles de « Cours gratuits / Premium » seulement).'}</p></div></div>
+  <div class="card"><div class="cardhead"><div class="grow"><h3>Mode des offres</h3><p class="sub">${m ? 'Mode actuel : <b>'+OF_MODES[m].nom+'</b>' : 'Aucun mode choisi : l’appli fonctionne comme avant (règles de « Gratuit et Premium » seulement).'}</p></div></div>
     <div class="grid accgrid">${Object.entries(OF_MODES).map(([k,x])=>`<button class="card" data-ofmode="${k}" style="text-align:left;cursor:pointer;border:2px solid ${m===k?'var(--pri,#6C3BF5)':'var(--line)'};${m===k?'background:var(--soft,#f4f2fb)':''}"><b>${x.nom}</b>${m===k?' <span class="pill">actif</span>':''}<p class="sub" style="margin:6px 0 0">${x.d}</p></button>`).join('')}</div>
     ${m ? `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sm" id="ofoff">Désactiver les offres (revenir à avant)</button></div>` : ''}</div>
 
   <div class="grid accgrid" style="margin-top:18px">
-  <div class="card"><div class="cardhead"><div class="grow"><h3>Fonctionnalités</h3><p class="sub">Pour les élèves sans Premium. Avec des questions gratuites par sujet, tous les sujets suivent cette règle, J compris ; pour offrir un sujet entier, règle ce sujet sur « Gratuit » dans « Cours gratuits / Premium ».</p></div></div>
+  <div class="card"><div class="cardhead"><div class="grow"><h3>Fonctionnalités</h3><p class="sub">Pour les élèves sans Premium. Avec des questions gratuites par sujet, tous les sujets suivent cette règle, J compris ; pour offrir un sujet entier, règle ce sujet sur « Gratuit » dans « Gratuit et Premium ».</p></div></div>
     <div class="kv" style="align-items:center">
-      <span>🎁 Questions gratuites par sujet<br><small class="muted">0 = règles de « Cours gratuits / Premium »</small></span><b><input class="field" type="number" min="0" max="100" style="width:80px" data-ofn="gratuites" value="${+c.gratuites||0}"></b>
+      <span>🎁 Questions gratuites par sujet<br><small class="muted">0 = règles de « Gratuit et Premium »</small></span><b><input class="field" type="number" min="0" max="100" style="width:80px" data-ofn="gratuites" value="${+c.gratuites||0}"></b>
       <span>🃏 Flashcards</span><b>${OF_SEL('f.flash', f.flash||'gratuit', OF_GP)}</b>
       <span>📊 Suivi et « Mes notes »</span><b>${OF_SEL('f.suivi', f.suivi, OF_GP)}</b>
       <span>📌 « Refaire mes erreurs »</span><b>${OF_SEL('f.erreurs', f.erreurs, OF_GP)}</b>
       <span>⏱️ Examens blancs</span><b>${OF_SEL('f.examens', f.examens, OF_GP)}${f.examens==='premium'?` <span class="row" style="gap:6px;margin-top:6px">gratuits : <input class="field" type="number" min="0" max="20" style="width:70px" data-ofn="f.examens_gratuits" value="${+f.examens_gratuits||0}"></span>`:''}</b>
       <span>🧮 Calculatrice et table de Lund</span><b>${OF_SEL('f.calc', f.calc, [['essai','Ouverte pendant les questions gratuites, puis bloquée'],['sujet','Gratuite dans un sujet gratuit, Premium dans un sujet Premium'],['gratuit','Gratuite partout'],['premium','Premium partout']])}</b>
-      <span>💡 Explications</span><b>${OF_SEL('f.explications', f.explications, [['quota','Quelques-unes gratuites par jour'],['gratuit','Gratuites'],['premium','Premium'],['regles','Selon « Cours gratuits / Premium »']])}${f.explications==='quota'?` <span class="row" style="gap:6px;margin-top:6px">par jour : <input class="field" type="number" min="0" max="50" style="width:70px" data-ofn="f.expl_jour" value="${+f.expl_jour||0}"></span>`:''}</b>
+      <span>💡 Explications</span><b>${OF_SEL('f.explications', f.explications, [['quota','Quelques-unes gratuites par jour'],['gratuit','Gratuites'],['premium','Premium'],['regles','Selon « Gratuit et Premium »']])}${f.explications==='quota'?` <span class="row" style="gap:6px;margin-top:6px">par jour : <input class="field" type="number" min="0" max="50" style="width:70px" data-ofn="f.expl_jour" value="${+f.expl_jour||0}"></span>`:''}</b>
     </div>
     <label class="lbl" for="ofdeb">Texte de l’écran « Débloquer » (facultatif)</label><textarea class="field" id="ofdeb" rows="2" placeholder="Premium ouvre tous les sujets, les explications complètes, la calculatrice…">${esc(c.debloquer.texte||'')}</textarea></div>
 
@@ -3790,22 +3922,24 @@ async function ofStatsCharger(){ const el = $('#ofstats'); if(!el || MODE!=='sup
   try{ const {data,error} = await SB.rpc('offres_stats', {p_jours:OFS_J}); OFS = error ? {err: /offres_stats|function|PGRST/i.test(String(error.message||'')) ? 'sql' : 'reseau'} : (data||{}); }catch(e){ OFS = {err:'reseau'}; }
   const e2 = $('#ofstats'); if(e2){ e2.classList.remove('muted'); e2.innerHTML = ofStatsHTML(OFS); } }
 const ofSet = (o, path, v) => { const k = path.split('.'); let x = o; while(k.length > 1) x = x[k.shift()]; x[k[0]] = v; };
-AFTER.offres = () => {
-  const ofPaiement = (reglage, trace, message)=>{ DB.paiementCfg = Object.assign(PAY_DEFAUT(), DB.paiementCfg||{}, reglage); audit(trace, 'Offres'); persist(); toast(message); render(); };
-  if($('#ofatl')) $('#ofatl').onclick = ()=>{ const atl = ((DB.paiementCfg||{}).atlas)===true;
-    ofPaiement({atlas:!atl}, atl ? 'Atlas 3D caché aux élèves' : 'Atlas 3D affiché aux élèves', atl ? 'Atlas caché. Le paiement de l’appli ne change pas.' : 'Atlas affiché aux élèves.'); };
-  /* un seul bouton pour tout (choix de Daniel, 29/12/2026) : questions de l'appli et atlas 3D ensemble */
-  $('#ofvis').onclick = ()=>{ const vis = ((DB.paiementCfg||{}).visible)===true, sansMode = !['standard','concours','perso'].includes(ofCfg().mode);
+function ofPaiement(reglage, trace, message){ DB.paiementCfg = Object.assign(PAY_DEFAUT(), DB.paiementCfg||{}, reglage); audit(trace, 'Offres'); persist(); toast(message); render(); }
+/* un seul bouton pour tout (choix de Daniel, 29/12/2026) : questions de l'appli et atlas 3D ensemble ; aussi sur la page « Gratuit et Premium » */
+function ofBasculer(){ const vis = ((DB.paiementCfg||{}).visible)===true, sansMode = !['standard','concours','perso'].includes(ofCfg().mode);
     confirmModal(vis ? 'Masquer tout le paiement ?' : 'Activer tout le paiement ?',
       vis ? 'Les élèves ne verront plus aucun prix. Toutes les questions de l’appli s’ouvrent à tous (« MEMBRE PREMIUM ») et l’atlas 3D disparaît de l’accueil. Les Pass en cours restent valables et reprennent quand tu réactives.'
           : 'D’un seul coup :<br>• <b>Appli</b> : '+(sansMode ? 'mode « Standard », 5 questions gratuites par sujet, le reste avec le Pass' : 'ton mode actuel, « '+OF_MODES[ofCfg().mode].nom.replace(/^\S+\s/,'')+' »')+'.<br>• <b>Atlas 3D</b> : affiché à tous, 2 fiches gratuites par groupe, le reste avec le Pass.<br>• <b>Un seul code</b> ouvre tout.<br><br>Avant : le SQL de l’atlas doit être collé dans Supabase. Les élèves le verront dans les 3 heures.',
       vis ? 'Masquer' : 'Activer', ()=>{ if(!vis && sansMode) ofSave(ofPreset('standard'), 'Offres : mode Standard');
-        ofPaiement(vis ? {visible:false} : {visible:true, atlas:true}, vis ? 'Paiement masqué (appli et atlas)' : 'Paiement activé (appli et atlas)', vis ? 'Paiement masqué partout.' : 'Paiement activé : appli et atlas.'); }); };
+        ofPaiement(vis ? {visible:false} : {visible:true, atlas:true}, vis ? 'Paiement masqué (appli et atlas)' : 'Paiement activé (appli et atlas)', vis ? 'Paiement masqué partout.' : 'Paiement activé : appli et atlas.'); }); }
+AFTER.offres = () => {
+  if($('#ofatl')) $('#ofatl').onclick = ()=>{ const atl = ((DB.paiementCfg||{}).atlas)===true;
+    ofPaiement({atlas:!atl}, atl ? 'Atlas 3D caché aux élèves' : 'Atlas 3D affiché aux élèves', atl ? 'Atlas caché. Le paiement de l’appli ne change pas.' : 'Atlas affiché aux élèves.'); };
+  /* un seul bouton pour tout (choix de Daniel, 29/12/2026) : questions de l'appli et atlas 3D ensemble */
+  $('#ofvis').onclick = ofBasculer;
   document.querySelectorAll('[data-ofmode]').forEach(b=>b.onclick=()=>{ const k = b.dataset.ofmode, x = OF_MODES[k], c0 = ofCfg();
     if(k==='perso'){ ofPerso.garder = true; ofPerso(c=>{ c.mode = 'perso'; }, 'Offres : mode Personnalisé'); ofPerso.garder = false; toast('Mode Personnalisé : règle chaque élément ci-dessous.'); return; }
     const warn = k==='concours' && !c0.concours.date ? '<br><br><b>Pense à choisir la date du concours</b> dans « Leviers » : sans date, le compte à rebours ne s’affiche pas.' : '';
     confirmModal('Appliquer le mode « '+x.nom+' » ?', x.d + '<br><br>Les élèves le verront à leur prochaine ouverture de l’appli. '+(k==='standard'||k==='concours'?'En vente : Pass 1 mois (500 F) et Pass 3 mois (1 000 F). Les autres pass ne sont plus proposés ; les élèves qui en ont un le gardent jusqu’à la fin.':'Les formules, la promotion et la date du concours sont gardées.') + warn, 'Appliquer', ()=>{ ofSave(ofPreset(k), 'Offres : mode '+x.nom.replace(/^\S+\s/,'')); toast('Mode « '+x.nom+' » appliqué.'); render(); }); });
-  if($('#ofoff')) $('#ofoff').onclick = ()=>confirmModal('Désactiver les offres ?', 'L’appli revient à son fonctionnement d’avant : seules les règles de « Cours gratuits / Premium » s’appliquent. Tes réglages sont gardés pour plus tard.', 'Désactiver', ()=>{ const c = ofCfg(); c.mode = ''; ofSave(c, 'Offres désactivées'); render(); });
+  if($('#ofoff')) $('#ofoff').onclick = ()=>confirmModal('Désactiver les offres ?', 'L’appli revient à son fonctionnement d’avant : seules les règles de « Gratuit et Premium » s’appliquent. Tes réglages sont gardés pour plus tard.', 'Désactiver', ()=>{ const c = ofCfg(); c.mode = ''; ofSave(c, 'Offres désactivées'); render(); });
   if($('#ofundo')) $('#ofundo').onclick = ()=>{ const s = OF_UNDO.pop(); DB.access.offres = JSON.parse(s); DB.access.version++; DB.access.misAJour = new Date().toISOString(); audit('Offres : modification annulée', 'Offres'); persist(); toast('Dernière modification annulée.'); render(); };
   document.querySelectorAll('select[data-of]').forEach(el=>el.onchange=()=>ofPerso(c=>ofSet(c, el.dataset.of, el.value), 'Offres : réglage modifié', el.dataset.of));
   document.querySelectorAll('[data-ofn]').forEach(el=>el.onchange=()=>ofPerso(c=>ofSet(c, el.dataset.ofn, Math.max(0, Math.round(+el.value||0))), 'Offres : réglage modifié', el.dataset.ofn));
