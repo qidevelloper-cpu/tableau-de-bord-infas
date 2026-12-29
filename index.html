@@ -3686,11 +3686,12 @@ function ofPrix(p, c){ const base = +p.prix||0, pr = c.promo, t = Date.now();
 VIEWS.offres = () => { const c = ofCfg(), f = c.f, m = c.mode, plans = DB.plans || [], t = Date.now();
   const prOn = c.promo.actif && c.promo.au && Date.parse(c.promo.au) > t;
   const ccJ = c.concours.date ? Math.round((Date.parse(c.concours.date+'T00:00:00') - Date.parse(new Date().toISOString().slice(0,10)+'T00:00:00'))/864e5) : null;
-  const vis = ((DB.paiementCfg||{}).visible)===true;
+  const vis = ((DB.paiementCfg||{}).visible)===true, atl = ((DB.paiementCfg||{}).atlas)===true;
   return headHTML('Offres', 'Tout ce que voient les élèves non Premium : verrous, bouton « Débloquer », essai, formules, promotions.', OF_UNDO.length ? `<button class="btn" id="ofundo">↩️ Annuler la dernière modification</button>` : '') + `
-  <div class="card" style="margin-bottom:18px;border:2px solid ${vis?'var(--line)':'var(--amber)'}"><div class="cardhead"><div class="grow"><h3>💳 Paiement et offres visibles par les élèves</h3>
-    <p class="sub">${vis?'<b>Visibles</b> : les élèves voient les prix, le bouton « Payer », les numéros Mobile Money et les offres de cette page.':'<b>Masqués</b> : aucun prix, bouton « Payer », numéro Mobile Money, offre, promotion ni « Faire payer un parent » dans l’appli. <b>Tous les élèves sont Premium</b> (« MEMBRE PREMIUM », tout ouvert, sauf ce que tu as masqué).'}</p></div>
-    <button class="btn ${vis?'':'pri'}" id="ofvis">${vis?'🙈 Masquer aux élèves':'👁️ Rendre visible aux élèves'}</button></div></div>` + `
+  <div class="card" style="margin-bottom:18px;border:2px solid ${vis?'var(--line)':'var(--amber)'}"><div class="cardhead"><div class="grow"><h3>💳 Paiement : appli des étudiants et atlas 3D</h3>
+    <p class="sub">${vis?'<b>Activé partout.</b> Appli : '+(OF_MODES[m]?'mode « '+OF_MODES[m].nom.replace(/^\S+\s/,'')+' »':'règles de « Cours gratuits / Premium »')+'. Atlas 3D : 2 fiches gratuites par groupe, le reste avec le Pass. <b>Un seul code</b> ouvre tout.':'<b>Masqué partout.</b> Aucun prix dans l’appli. <b>Tous les élèves sont Premium</b> pour les questions (« MEMBRE PREMIUM »). L’atlas 3D n’est pas affiché.'}</p>
+    ${vis?`<p class="sub" style="margin-top:6px">🦴 Atlas 3D : <b>${atl?'affiché':'caché'}</b> · <button class="btn sm" id="ofatl">${atl?'Cacher l’atlas pour l’instant':'Afficher l’atlas'}</button></p>`:''}</div>
+    <button class="btn ${vis?'':'pri'}" id="ofvis">${vis?'🙈 Masquer tout le paiement':'👁️ Activer tout le paiement'}</button></div></div>` + `
   <div class="card"><div class="cardhead"><div class="grow"><h3>Mode des offres</h3><p class="sub">${m ? 'Mode actuel : <b>'+OF_MODES[m].nom+'</b>' : 'Aucun mode choisi : l’appli fonctionne comme avant (règles de « Cours gratuits / Premium » seulement).'}</p></div></div>
     <div class="grid accgrid">${Object.entries(OF_MODES).map(([k,x])=>`<button class="card" data-ofmode="${k}" style="text-align:left;cursor:pointer;border:2px solid ${m===k?'var(--pri,#6C3BF5)':'var(--line)'};${m===k?'background:var(--soft,#f4f2fb)':''}"><b>${x.nom}</b>${m===k?' <span class="pill">actif</span>':''}<p class="sub" style="margin:6px 0 0">${x.d}</p></button>`).join('')}</div>
     ${m ? `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sm" id="ofoff">Désactiver les offres (revenir à avant)</button></div>` : ''}</div>
@@ -3790,11 +3791,16 @@ async function ofStatsCharger(){ const el = $('#ofstats'); if(!el || MODE!=='sup
   const e2 = $('#ofstats'); if(e2){ e2.classList.remove('muted'); e2.innerHTML = ofStatsHTML(OFS); } }
 const ofSet = (o, path, v) => { const k = path.split('.'); let x = o; while(k.length > 1) x = x[k.shift()]; x[k[0]] = v; };
 AFTER.offres = () => {
-  $('#ofvis').onclick = ()=>{ const vis = ((DB.paiementCfg||{}).visible)===true;
-    confirmModal(vis ? 'Masquer le paiement et les offres ?' : 'Rendre le paiement et les offres visibles ?',
-      vis ? 'Les élèves ne verront plus aucun prix, bouton « Payer », numéro Mobile Money, offre ni promotion, jusqu’à ce que tu les rendes visibles ici. Pendant ce temps, tous les élèves sont Premium : tout est ouvert (sauf ce que tu as masqué) et ils voient « MEMBRE PREMIUM ».'
-          : 'Les élèves verront de nouveau les prix, le bouton « Payer » (si le paiement est ouvert dans Réglages) et les offres réglées sur cette page. Les règles d’accès normales reviennent : seuls les élèves qui ont payé ou activé un code restent Premium.',
-      vis ? 'Masquer' : 'Rendre visible', ()=>{ DB.paiementCfg = Object.assign(PAY_DEFAUT(), DB.paiementCfg||{}, {visible:!vis}); audit(vis ? 'Paiement et offres masqués aux élèves' : 'Paiement et offres visibles par les élèves', 'Offres'); persist(); toast(vis ? 'Paiement et offres masqués aux élèves.' : 'Paiement et offres de nouveau visibles.'); render(); }); };
+  const ofPaiement = (reglage, trace, message)=>{ DB.paiementCfg = Object.assign(PAY_DEFAUT(), DB.paiementCfg||{}, reglage); audit(trace, 'Offres'); persist(); toast(message); render(); };
+  if($('#ofatl')) $('#ofatl').onclick = ()=>{ const atl = ((DB.paiementCfg||{}).atlas)===true;
+    ofPaiement({atlas:!atl}, atl ? 'Atlas 3D caché aux élèves' : 'Atlas 3D affiché aux élèves', atl ? 'Atlas caché. Le paiement de l’appli ne change pas.' : 'Atlas affiché aux élèves.'); };
+  /* un seul bouton pour tout (choix de Daniel, 29/12/2026) : questions de l'appli et atlas 3D ensemble */
+  $('#ofvis').onclick = ()=>{ const vis = ((DB.paiementCfg||{}).visible)===true, sansMode = !['standard','concours','perso'].includes(ofCfg().mode);
+    confirmModal(vis ? 'Masquer tout le paiement ?' : 'Activer tout le paiement ?',
+      vis ? 'Les élèves ne verront plus aucun prix. Toutes les questions de l’appli s’ouvrent à tous (« MEMBRE PREMIUM ») et l’atlas 3D disparaît de l’accueil. Les Pass en cours restent valables et reprennent quand tu réactives.'
+          : 'D’un seul coup :<br>• <b>Appli</b> : '+(sansMode ? 'mode « Standard », 5 questions gratuites par sujet, le reste avec le Pass' : 'ton mode actuel, « '+OF_MODES[ofCfg().mode].nom.replace(/^\S+\s/,'')+' »')+'.<br>• <b>Atlas 3D</b> : affiché à tous, 2 fiches gratuites par groupe, le reste avec le Pass.<br>• <b>Un seul code</b> ouvre tout.<br><br>Avant : le SQL de l’atlas doit être collé dans Supabase. Les élèves le verront dans les 3 heures.',
+      vis ? 'Masquer' : 'Activer', ()=>{ if(!vis && sansMode) ofSave(ofPreset('standard'), 'Offres : mode Standard');
+        ofPaiement(vis ? {visible:false} : {visible:true, atlas:true}, vis ? 'Paiement masqué (appli et atlas)' : 'Paiement activé (appli et atlas)', vis ? 'Paiement masqué partout.' : 'Paiement activé : appli et atlas.'); }); };
   document.querySelectorAll('[data-ofmode]').forEach(b=>b.onclick=()=>{ const k = b.dataset.ofmode, x = OF_MODES[k], c0 = ofCfg();
     if(k==='perso'){ ofPerso.garder = true; ofPerso(c=>{ c.mode = 'perso'; }, 'Offres : mode Personnalisé'); ofPerso.garder = false; toast('Mode Personnalisé : règle chaque élément ci-dessous.'); return; }
     const warn = k==='concours' && !c0.concours.date ? '<br><br><b>Pense à choisir la date du concours</b> dans « Leviers » : sans date, le compte à rebours ne s’affiche pas.' : '';
